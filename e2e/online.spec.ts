@@ -1,3 +1,4 @@
+import { constants, setPriority } from 'node:os'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
@@ -8,6 +9,7 @@ import { expect, test as base, type App } from './app'
 /** Alex hat einen Raum mit dem Testlied, Kim ist beigetreten. */
 const test = base.extend<{ server: GameServer; openRoom: (kim?: Partial<Settings>) => Promise<{ alex: App; kim: App }> }>({
   server: async ({}, use) => {
+    if (process.env.VARIANT?.includes('prio')) setPriority(constants.priority.PRIORITY_HIGH) // DIAG
     const server = await startServer({ port: 0 })
     const delay = monitorEventLoopDelay(); delay.enable() // DIAG
     const timer = setInterval(() => { console.log('server loop max', Math.round(delay.max / 1e6), 'ms'); delay.reset() }, 5000)

@@ -33,6 +33,13 @@ export const test = base.extend<{ startApp: (settings?: Partial<Settings>) => Pr
       app.process().stdout?.on('data', (data) => log.push(`[main] ${data}`))
       app.process().stderr?.on('data', (data) => log.push(`[main] ${data}`))
       const page = await app.firstWindow()
+      if (process.env.VARIANT?.includes('small')) { // DIAG
+        await app.evaluate(({ BrowserWindow }) => {
+          const window = BrowserWindow.getAllWindows()[0]!
+          window.setMinimumSize(1, 1)
+          window.setContentSize(640, 360)
+        })
+      }
       page.on('console', (message) => log.push(`[${message.type()}] ${message.text()}\n`))
       page.on('pageerror', (error) => log.push(`[pageerror] ${error.stack}\n`))
       return page

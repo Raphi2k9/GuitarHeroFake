@@ -6,6 +6,7 @@ import {
 import type { Chart } from '../../shared/types'
 import { Batch } from './batch'
 import { AHEAD, BEHIND, firstAt, laneX, unitsPerMs, zAt } from './layout'
+import type { BoardStyle } from './styles'
 
 const BACKGROUND = 0x0b0618
 const FOV = 50
@@ -20,8 +21,9 @@ export interface Board {
 }
 
 export function createBoard(
-  canvas: HTMLCanvasElement, beats: Chart['beats'], laneCount: number, noteSpeed: number,
+  canvas: HTMLCanvasElement, beats: Chart['beats'], style: BoardStyle, noteSpeed: number,
 ): Board {
+  const { laneCount, floor, rails } = style
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const scene = new Scene()
   scene.background = new Color(BACKGROUND)
@@ -40,14 +42,15 @@ export function createBoard(
     strip.position.set(x, y - height / 2, middleZ)
     scene.add(strip)
   }
-  addStrip(0, 0, laneCount, 0.1, 0x150a2e)
-  for (let lane = 0; lane < laneCount; lane++) addStrip(laneX(lane, laneCount), 0.004, 0.03, 0.004, 0x5a3f96)
-  for (let edge = 1; edge < laneCount; edge++) addStrip(laneX(edge, laneCount) - 0.5, 0.002, 0.015, 0.002, 0x2c1a57)
-  addStrip(-laneCount / 2 - 0.06, 0.14, 0.12, 0.24, 0xff2bd6)
-  addStrip(laneCount / 2 + 0.06, 0.14, 0.12, 0.24, 0x19e3ff)
+  const plank = laneCount / floor.length
+  floor.forEach((color, i) => addStrip((i + 0.5) * plank - laneCount / 2, 0, plank, 0.1, color))
+  for (let lane = 0; lane < laneCount; lane++) addStrip(laneX(lane, laneCount), 0.004, 0.03, 0.004, style.lane)
+  for (let edge = 1; edge < laneCount; edge++) addStrip(laneX(edge, laneCount) - 0.5, 0.002, 0.015, 0.002, style.edge)
+  addStrip(-laneCount / 2 - 0.06, 0.14, 0.12, 0.24, rails[0])
+  addStrip(laneCount / 2 + 0.06, 0.14, 0.12, 0.24, rails[1])
 
-  const measureColor = new Color(0xb06cff)
-  const beatColor = new Color(0x4b2f86)
+  const measureColor = new Color(style.measure)
+  const beatColor = new Color(style.beat)
   const lines = new Batch(new PlaneGeometry(laneCount, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial(), beats.length, beatColor)
   scene.add(lines.mesh)
 

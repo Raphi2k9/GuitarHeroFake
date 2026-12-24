@@ -1,6 +1,6 @@
 # GuitarHeroFake
 
-Ein Rhythmusspiel für Windows und Linux. Farbige Noten kommen im Takt der Musik auf dich zu, und du triffst sie mit der Tastatur. Du spielst E-Gitarre, Akustik-/Rhythmusgitarre oder Schlagzeug, mit Liedern, die du selbst hinzufügst.
+Ein Rhythmusspiel für Windows und Linux. Farbige Noten kommen im Takt der Musik auf dich zu, und du triffst sie mit der Tastatur. Du spielst E-Gitarre, Akustik-/Rhythmusgitarre oder Schlagzeug, mit zwei Liedern zum Start und allen, die du selbst hinzufügst.
 
 *[English summary below](#english)*
 
@@ -37,7 +37,7 @@ Später gibt es drei Dateien:
 
 ## Spielen
 
-1. Füge ein Lied hinzu: [Lieder hinzufügen](docs/lieder.md).
+1. Zwei Lieder sind dabei: „Freedom to Share“ und „Dirty Gertie“ ([Künstler und Lizenzen](songs/LICENSES.md)). Weitere fügst du selbst hinzu: [Lieder hinzufügen](docs/lieder.md).
 2. Wähle im Titelbild **Solo**, dann Lied, Instrument und Schwierigkeit.
 3. Klicke auf **Spielen**. Nach drei Sekunden geht es los.
 
@@ -160,5 +160,5 @@ GuitarHeroFake is a rhythm game for Windows and Linux, played with the keyboard.
   - **1 vs 1:** both play the same instrument and difficulty, chosen by the host.
   - **Band (up to 3):** everyone plays a different instrument at their own difficulty for one shared score.
   - **Team vs team (up to 3 vs 3):** teams of equal size, different instruments within a team, the same difficulty for everyone, chosen by the host.
-- **Songs:** choose **Solo → Open song folder**, copy in a song folder in Clone Hero format, then choose **Rescan**. It needs `notes.chart` or `notes.mid` and at least one audio file (`.ogg`, `.opus`, `.mp3` or `.wav`). `.sng` files are not supported.
+- **Songs:** two songs are included ([artists and licenses](songs/LICENSES.md), in German). To add more, choose **Solo → Open song folder**, copy in a song folder in Clone Hero format, then choose **Rescan**. It needs `notes.chart` or `notes.mid` and at least one audio file (`.ogg`, `.opus`, `.mp3` or `.wav`). `.sng` files are not supported.
 - **Copyright:** keep your songs on your own PC. Do not upload them to this public repository.

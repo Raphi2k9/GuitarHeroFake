@@ -107,11 +107,8 @@ Du brauchst [Git](https://git-scm.com/) und [Node.js](https://nodejs.org/) ab Ve
 git clone https://github.com/Raphi2k9/GuitarHeroFake.git
 cd GuitarHeroFake
 npm ci
-npx electron --version
 npm run dev
 ```
-
-`npx electron --version` lädt beim ersten Mal das Programm herunter, in dem das Spiel läuft. Ohne diesen Schritt endet `npm run dev` mit „Electron uninstall“.
 
 Zum Ausprobieren gibt es ein Testlied aus Klicktönen:
 

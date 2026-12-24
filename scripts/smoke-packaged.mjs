@@ -2,7 +2,7 @@
 // node scripts/smoke-packaged.mjs <Programm> [--kept] [Argumente für das Spiel …]
 // --kept: Einstellungen und Rekorde des vorigen Laufs müssen noch da sein (Update, Neuinstallation).
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron } from '@playwright/test'
@@ -42,6 +42,8 @@ try {
     return { titles: songs.map(({ title }) => title), notes: chart.tracks[0].notes.length, scores }
   })
   assert.ok(notes > 0, 'keine Noten')
+  const bundled = readdirSync('songs', { withFileTypes: true }).filter((entry) => entry.isDirectory()).length
+  assert.equal(titles.length, bundled + 1, 'mitgelieferte Lieder fehlen im Paket')
   if (kept) assert.ok(scores > 0, 'Rekorde verloren')
   console.log(`OK: ${titles.length} Lieder (${titles.join(', ')}), ${notes} Noten${kept ? `, ${scores} Rekorde erhalten` : ''}`)
 } finally {

@@ -1,9 +1,10 @@
 # Baut die Installer. Bei einem Tag v* landen sie in einem Release-Entwurf, veröffentlichen macht ein Mensch.
-# Bei Änderungen am Verpacken läuft alles außer dem Entwurf auch im Pull Request.
+# Bei Änderungen am Verpacken und von Hand gestartet läuft alles außer dem Entwurf, die Installer hängen dann am Lauf.
 name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
   pull_request:
     paths: [electron-builder.yml, 'build/**', package.json, package-lock.json, scripts/smoke-packaged.mjs, .github/workflows/release.yml]
 permissions:

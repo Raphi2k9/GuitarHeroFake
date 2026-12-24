@@ -7,7 +7,7 @@ import { scanChartFolder } from 'scan-chart'
 import { z } from 'zod'
 import { DIFFICULTIES, INSTRUMENTS, type Chart, type SongMeta, type StemName } from '../shared/types'
 import { toChart, type SongFile } from './chart'
-import { getSettings } from './settings'
+import { allowSongsDir, getSettings } from './settings'
 
 const NOTES = /^notes\.(chart|mid)$/i
 const INI = /^song\.ini$/i
@@ -75,7 +75,9 @@ export async function chooseSongsFolder(): Promise<string | null> {
     defaultPath: await userSongsDir(),
     properties: ['openDirectory', 'createDirectory'],
   })
-  return filePaths[0] ?? null
+  const dir = filePaths[0] ?? null
+  if (dir) allowSongsDir(dir)
+  return dir
 }
 
 export async function loadChart(songId: string): Promise<Chart> {

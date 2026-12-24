@@ -8,7 +8,7 @@ import type { ClientMessage, ErrorCode, GameMode, RoomState, ServerMessage } fro
 import type { GameResult } from '../shared/types.ts'
 import { cleanText, createRooms, MAX_ROOMS } from './rooms.ts'
 import type { Player } from './rooms.ts'
-import { MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, startServer } from './server.ts'
+import { MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
 import type { GameServer, ServerOptions } from './server.ts'
 
 const song = { songId: 'abc123', title: 'Metronom', artist: 'Test', durationMs: 1000 }
@@ -420,6 +420,15 @@ test('Raumcodes lassen sich nicht durchprobieren, auch nicht mit neuer Verbindun
   const friend = await join(port, 'Freund', from('203.0.113.2'))
   friend.send({ type: 'joinRoom', code })
   expect((await friend.next('room')).players).toHaveLength(2)
+})
+
+test('IPv6-Adressen zählen pro /64-Netz', () => {
+  expect(networkOf('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2')
+  expect(networkOf('2001:db8:1:2::7')).toBe('2001:db8:1:2')
+  expect(networkOf('2001:db8::7')).toBe('2001:db8:0:0')
+  expect(networkOf('1::3:4:5:6:7:8')).toBe('1:0:3:4')
+  expect(networkOf('::ffff:203.0.113.1')).toBe('::ffff:203.0.113.1')
+  expect(networkOf('203.0.113.1')).toBe('203.0.113.1')
 })
 
 test('tote Verbindungen werden geschlossen, lebende nicht', async () => {

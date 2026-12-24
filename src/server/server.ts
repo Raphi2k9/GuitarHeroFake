@@ -14,6 +14,7 @@ import type { Player, Timing } from './rooms.ts'
 
 export const MAX_MESSAGES_PER_SECOND = 30
 export const MAX_FAILED_JOINS = 10 // pro Adresse und Zeitfenster
+const MAX_BUFFERED_BYTES = 256 * 1024
 const POLICY_VIOLATION = 1008      // WebSocket-Schließcode
 
 const DEFAULTS = {
@@ -28,6 +29,14 @@ const DEFAULTS = {
 }
 export type ServerOptions = Partial<typeof DEFAULTS & Timing>
 export interface GameServer { port: number; close(): Promise<void> }
+
+/** Ein Anschluss bekommt meist ein ganzes /64-Netz, deshalb zählen bei IPv6 nur die ersten vier Blöcke. */
+export function networkOf(address: string): string {
+  if (!address.includes(':') || address.includes('.')) return address // IPv4, auch als ::ffff:1.2.3.4
+  const [head = [], tail = []] = address.split('::').map((part) => part.split(':').filter(Boolean))
+  const zeros = Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0')
+  return [...head, ...zeros, ...tail].slice(0, 4).join(':')
+}
 
 function parseMessage(data: string): ClientMessage | undefined {
   try {
@@ -57,14 +66,13 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
     }
   }, config.pingIntervalMs)
 
-  // shortcut: zählt pro Adresse, wer viele IPv6-Adressen hat, umgeht das. Bei Missbrauch pro /64-Netz zählen.
   const failedJoins = new Map<string, number>()
   const joinWindow = setInterval(() => failedJoins.clear(), config.joinWindowMs)
 
   function addressOf(request: IncomingMessage): string {
     // Der letzte Eintrag stammt vom eigenen Proxy, alles davor kann der Client erfinden.
     const forwarded = config.trustProxy ? request.headers['x-forwarded-for']?.toString().split(',').at(-1)?.trim() : ''
-    return forwarded || request.socket.remoteAddress || ''
+    return networkOf(forwarded || request.socket.remoteAddress || '')
   }
 
   sockets.on('connection', (socket, request) => {
@@ -73,7 +81,11 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
     let messages = 0
     let windowStart = 0
 
-    const send = (message: ServerMessage) => socket.send(JSON.stringify(message))
+    function send(message: ServerMessage): void {
+      // Wer nichts mehr abholt, würde sonst den Speicher füllen.
+      if (socket.bufferedAmount > MAX_BUFFERED_BYTES) return socket.terminate()
+      socket.send(JSON.stringify(message))
+    }
 
     function receive(message: ClientMessage | undefined): void {
       if (!message) return send({ type: 'error', code: 'BAD_MESSAGE' })

@@ -40,7 +40,8 @@ export const test = base.extend<{ startApp: (settings?: Partial<Settings>) => Pr
     await use(async (settings) => {
       const profile = await mkdtemp(join(tmpdir(), 'guitarherofake-e2e-'))
       // Ohne songsDir würde das Spiel den echten Musikordner anlegen und durchsuchen.
-      await writeFile(join(profile, 'settings.json'), JSON.stringify({ songsDir: resolve(SONGS_DIR), ...settings }))
+      const defaults: Partial<Settings> = { songsDir: resolve(SONGS_DIR), reduceEffects: 'on' } // ohne Grafikkarte ist das Leuchten zu langsam
+      await writeFile(join(profile, 'settings.json'), JSON.stringify({ ...defaults, ...settings }))
       const app: App = {
         profile,
         page: await launch(profile),

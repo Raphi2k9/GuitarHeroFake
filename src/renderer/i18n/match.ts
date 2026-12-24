@@ -7,7 +7,7 @@ export default {
     offline: 'Keine Verbindung. Das Lied läuft weiter, dein Ergebnis zählt nur bei dir.',
     menu: 'Das Lied läuft weiter', resume: 'Weiterspielen', giveUp: 'Aufgeben',
     won: 'Gewonnen!', lost: 'Verloren', draw: 'Unentschieden',
-    band: 'Bandpunkte', share: 'Anteil', winner: 'Sieg', you: 'du', rematch: 'Revanche', leave: 'Verlassen',
+    band: 'Bandpunkte', share: 'Anteil', best: 'Beste Einzelleistung:', winner: 'Sieg', you: 'du', rematch: 'Revanche', leave: 'Verlassen',
   },
   en: {
     waitLoad: 'Waiting until everyone has loaded …', waitEnd: 'Done! Waiting for the others …',
@@ -17,6 +17,6 @@ export default {
     offline: 'No connection. The song goes on, your result only counts on your side.',
     menu: 'The song keeps playing', resume: 'Keep playing', giveUp: 'Give up',
     won: 'You win!', lost: 'You lose', draw: 'Draw',
-    band: 'Band score', share: 'Share', winner: 'Winner', you: 'you', rematch: 'Rematch', leave: 'Leave',
+    band: 'Band score', share: 'Share', best: 'Best individual score:', winner: 'Winner', you: 'you', rematch: 'Rematch', leave: 'Leave',
   },
 }

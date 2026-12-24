@@ -1,5 +1,5 @@
 // Eine Online-Runde aus Sicht dieses PCs, ohne React. Kennt beliebig viele Mitspieler, alle Modi benutzen sie.
-import type { ErrorCode, PlayerScore, PlayerState, ServerMessage } from '../../shared/protocol'
+import type { ErrorCode, GameMode, PlayerScore, PlayerState, ServerMessage } from '../../shared/protocol'
 import type { EngineState, GameResult } from '../../shared/types'
 import type { NetClient, NetProblem } from '../net'
 
@@ -16,6 +16,7 @@ export interface MatchEvents {
 }
 export interface Match {
   readonly ownId: string
+  readonly mode: GameMode
   /** Bei jeder Änderung ein neues Array, höchstens so oft, wie der Server Punkte schickt. */
   readonly players: readonly MatchPlayer[]
   /** Die Startzeit steht fest. Ab dann läuft das Lied auch ohne Server zu Ende. */
@@ -36,6 +37,7 @@ const liveOf = ({ score, combo, multiplier, starPowerActive }: Omit<PlayerScore,
 /** Beginnt mit den Spielern, die gerade im Raum sind. */
 export function createMatch(net: NetClient): Match {
   const ownId = net.playerId
+  const mode = net.room?.mode ?? 'duel'
   const listeners = new Set<() => void>()
   let players: readonly MatchPlayer[] = (net.room?.players ?? []).map(({ id, name, instrument, difficulty, team }) =>
     ({ id, name, instrument, difficulty, team, score: 0, combo: 0, multiplier: 1, starPowerActive: false, left: false }))
@@ -50,6 +52,7 @@ export function createMatch(net: NetClient): Match {
 
   return {
     ownId,
+    mode,
     get players() { return players },
     get started() { return started },
     subscribe(changed) {
@@ -91,15 +94,15 @@ export function createMatch(net: NetClient): Match {
   }
 }
 
+export const teamScore = (players: readonly MatchPlayer[], team: number): number =>
+  players.reduce((sum, player) => (player.team === team ? sum + player.score : sum), 0)
+
 /** Vergleich der beiden Teams aus Sicht des eigenen, im Duell ist jeder sein eigenes Team. null = kein Gegner (Band). */
 export function standing(players: readonly MatchPlayer[], ownId: string): { lead: number; share: number } | null {
   const team = players.find(({ id }) => id === ownId)?.team
   if (players.every((player) => player.team === team)) return null
-  let ours = 0, theirs = 0
-  for (const player of players) {
-    if (player.team === team) ours += player.score
-    else theirs += player.score
-  }
+  const ours = teamScore(players, team!)
+  const theirs = teamScore(players, 1 - team!)
   return { lead: ours - theirs, share: ours + theirs > 0 ? ours / (ours + theirs) : 0.5 }
 }
 
@@ -107,6 +110,13 @@ export function standing(players: readonly MatchPlayer[], ownId: string): { lead
 export function bandStars({ players }: MatchResults): number {
   const stars = players.flatMap(({ result }) => (result ? [result.stars] : []))
   return stars.length > 0 ? Math.floor(stars.reduce((sum, count) => sum + count, 0) / stars.length) : 0
+}
+
+/** Die beste Einzelleistung, bei Gleichstand mehrere. Wer ausgestiegen ist, zählt nicht. */
+export function bestPlayers({ players }: MatchResults): MatchResults['players'] {
+  const finished = players.filter(({ result }) => result)
+  const best = Math.max(...finished.map(({ score }) => score))
+  return finished.filter(({ score }) => score === best && score > 0)
 }
 
 /** null = kein Gegner (Band) */

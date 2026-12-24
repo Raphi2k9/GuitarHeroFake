@@ -18,6 +18,7 @@ const settingsSchema: z.ZodType<Settings> = z.object({
   serverUrl: z.union([z.literal(''), z.url({ protocol: /^wss?$/ })]).catch(D.serverUrl),
   songsDir: z.string().catch(D.songsDir),
   noteSpeed: z.number().min(1).max(10).catch(D.noteSpeed),
+  reduceEffects: z.enum(['auto', 'on', 'off']).catch(D.reduceEffects),
   audioOffsetMs: offset,
   videoOffsetMs: offset,
   volume: z.object({

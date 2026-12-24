@@ -4,7 +4,7 @@ import { createGameSession, LEAD_IN_MS, type GameFrame, type GameOptions } from 
 
 const audio = vi.hoisted(() => ({
   timeMs: 0, ended: () => {},
-  load: vi.fn(), play: vi.fn(), pause: vi.fn(), setStemGain: vi.fn(), setVolume: vi.fn(), playEffect: vi.fn(), dispose: vi.fn(),
+  load: vi.fn(), setRate: vi.fn(), play: vi.fn(), pause: vi.fn(), setStemGain: vi.fn(), setVolume: vi.fn(), playEffect: vi.fn(), dispose: vi.fn(),
   songTimeAt: (ms: number) => ms,
   onEnded(cb: () => void) { audio.ended = cb; return () => {} },
 }))
@@ -19,6 +19,7 @@ vi.mock('../input', () => ({
 }))
 vi.stubGlobal('requestAnimationFrame', (cb: () => void) => fake.frames.push(cb))
 vi.stubGlobal('cancelAnimationFrame', () => { fake.frames = [] })
+vi.stubGlobal('matchMedia', () => ({ matches: false }))
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
 const note = (timeMs: number): Note => ({ timeMs, durationMs: 0, durationBeats: 0, lanes: [0], kind: 'strum', starPhrase: null })
@@ -128,4 +129,21 @@ test('Kalibrierung verschiebt Spielzeit und Bildzeit', () => {
   at(1000)
   expect(frame.timeMs).toBe(900)
   expect(fake.render).toHaveBeenLastCalledWith(expect.objectContaining({ timeMs: 870 }))
+})
+
+test('Übung: Ausschnitt, halbes Tempo und Verzögerung in echter Zeit', () => {
+  const session = open({
+    settings: { ...DEFAULT_SETTINGS, audioOffsetMs: 100 }, track: { ...track, notes: [note(2000)] },
+    section: { startMs: 1500, endMs: 3000 }, rate: 0.5, leadInMs: 1000,
+  })
+  session.start()
+  expect(audio.setRate).toHaveBeenCalledWith(0.5)
+  expect(audio.play).toHaveBeenLastCalledWith(1500, expect.any(Number))
+  at(1000)
+  expect(frame).toMatchObject({ waitMs: 1000, timeMs: 950 }) // 500 ms Lied = 1000 ms warten
+  strum(2000)
+  at(3100)
+  expect(onEnd).not.toHaveBeenCalled()
+  at(3121)
+  expect(onEnd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ hits: 1, misses: 0, accuracy: 1 }))
 })

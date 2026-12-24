@@ -18,8 +18,14 @@ export function createBot({ notes, instrument }: Track, keys: Settings['keys']):
   const tap = (action: InputAction) => { press('keydown', action); press('keyup', action) }
 
   return ({ timeMs, state }) => {
-    if (timeMs < lastMs - 5000) next = 0 // Neustart
+    if (timeMs < lastMs) { // Neustart, nächste Runde oder Einzähler nach der Pause
+      next = notes.findIndex((note) => note.timeMs > timeMs)
+      if (next < 0) next = notes.length
+      setGrip([])
+      releaseMs = Infinity
+    }
     lastMs = timeMs
+    if (state.starPower >= 0.5 && !state.starPowerActive) tap('starPower')
     if (timeMs >= releaseMs) { setGrip([]); releaseMs = Infinity }
     for (let first = true; next < notes.length && notes[next]!.timeMs <= timeMs; next++, first = false) {
       const { lanes, kind, timeMs: startMs, durationMs } = notes[next]!

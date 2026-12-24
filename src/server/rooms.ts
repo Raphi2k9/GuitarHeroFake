@@ -1,5 +1,6 @@
 // Räume und Runden. Weiß nichts von WebSockets: Spieler bekommen Nachrichten über `send`.
 import { randomInt } from 'node:crypto'
+import { startProblem } from '../shared/lobby.ts'
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, ROOM_SIZE } from '../shared/protocol.ts'
 import type {
   ClientMessage, ErrorCode, PlayerResult, PlayerScore, PlayerState, RoomState, ServerMessage,
@@ -85,16 +86,6 @@ export function createRooms(timing: Timing) {
     applyRules(room, player)
     room.players.push(player)
     player.room = room
-  }
-
-  function startProblem({ mode, song, players }: Room): ErrorCode | undefined {
-    const states = players.map((player) => player.state)
-    const inTeam = (team: number) => states.filter((state) => state.team === team).length
-    if (!song) return 'NO_SONG'
-    if (mode !== 'band' && inTeam(0) !== inTeam(1)) return mode === 'duel' ? 'NOT_ENOUGH_PLAYERS' : 'TEAMS_UNEVEN'
-    if (new Set(states.map((state) => `${state.team} ${state.instrument}`)).size < states.length) return 'INSTRUMENT_TAKEN'
-    if (!states.every((state) => state.hasSong)) return 'SONG_MISSING'
-    if (!states.every((state) => state.ready)) return 'NOT_READY'
   }
 
   function startLoading(room: Room): void {
@@ -287,7 +278,7 @@ export function createRooms(timing: Timing) {
         state.ready = message.ready
         break
       case 'start': {
-        const problem = startProblem(room)
+        const problem = startProblem({ ...room, players: room.players.map((other) => other.state) })
         if (!problem) startLoading(room)
         return problem
       }

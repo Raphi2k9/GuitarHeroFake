@@ -6,7 +6,8 @@ export interface SongChoice { songId: string; instrument: Instrument; difficulty
 export interface Routes {
   title: undefined
   songs: undefined
-  game: SongChoice
+  /** startAtPerfMs: Online beginnt das Lied zu dieser performance.now()-Zeit. */
+  game: SongChoice & { startAtPerfMs?: number }
   results: SongChoice & { result: GameResult }
   settings: undefined
   calibration: undefined

@@ -35,20 +35,31 @@ export interface GameOptions {
   settings: Settings
   /** false = Online: pause() und Fokusverlust halten das Lied nicht an. */
   pausable?: boolean
+  /** Übung: nur dieser Ausschnitt. `track` darf dann nur Noten daraus enthalten. */
+  section?: { startMs: number; endMs: number }
+  /** Übung: 0,5 = halbes Tempo */
+  rate?: number
+  leadInMs?: number
   onFrame(frame: GameFrame): void
   onPause(): void
   onEnd(result: GameResult): void
 }
 
 export function createGameSession(options: GameOptions): GameSession {
-  const { canvas, chart, track, stems, settings, pausable = true } = options
-  const { audioOffsetMs, videoOffsetMs } = settings
+  const { canvas, chart, track, stems, settings, pausable = true, section, rate = 1, leadInMs = LEAD_IN_MS } = options
+  // Die Verzögerung der Geräte ist echte Zeit. Bei halbem Tempo vergeht darin nur halb so viel Liedzeit.
+  const audioOffsetMs = settings.audioOffsetMs * rate
+  const videoOffsetMs = settings.videoOffsetMs * rate
   const ownStem = stems.find(({ name }) => name === track.instrument)?.name
   const lastNoteMs = track.notes.reduce((last, note) => Math.max(last, note.timeMs + note.durationMs), 0)
 
-  const highway = createHighway(canvas, track, chart, { noteSpeed: settings.noteSpeed })
+  const reduceEffects = settings.reduceEffects === 'auto'
+    ? matchMedia('(prefers-reduced-motion: reduce)').matches
+    : settings.reduceEffects === 'on'
+  const highway = createHighway(canvas, track, chart, { noteSpeed: settings.noteSpeed, reduceEffects })
   const audio = createAudioPlayer()
   audio.setVolume(settings.volume)
+  audio.setRate(rate)
   const input = createInput(settings.keys, track.instrument, (perfMs) => audio.songTimeAt(perfMs) - audioOffsetMs, onInput)
 
   let engine = createEngine(track, chart)
@@ -71,7 +82,7 @@ export function createGameSession(options: GameOptions): GameSession {
     engine.input(event)
   }
 
-  function playFrom(ms: number, atPerfMs = performance.now() + LEAD_IN_MS): void {
+  function playFrom(ms: number, atPerfMs = performance.now() + leadInMs): void {
     fromMs = ms
     phase = 'running'
     audio.play(ms, atPerfMs)
@@ -81,7 +92,7 @@ export function createGameSession(options: GameOptions): GameSession {
     engine = createEngine(track, chart)
     musicEnded = false
     if (ownStem) audio.setStemGain(ownStem, 1)
-    playFrom(0, atPerfMs)
+    playFrom(section?.startMs ?? 0, atPerfMs)
   }
 
   function pause(): void {
@@ -93,7 +104,7 @@ export function createGameSession(options: GameOptions): GameSession {
 
   function frame(): void {
     frameId = requestAnimationFrame(frame)
-    const audioMs = phase === 'idle' ? -LEAD_IN_MS : audio.timeMs
+    const audioMs = phase === 'idle' ? (section?.startMs ?? 0) - leadInMs * rate : audio.timeMs
     const timeMs = audioMs - audioOffsetMs
     const events = engine.update(timeMs)
     for (const event of events) {
@@ -105,9 +116,10 @@ export function createGameSession(options: GameOptions): GameSession {
     highway.render({
       timeMs: timeMs - videoOffsetMs, held: input.held, noteStates: engine.noteStates, state: engine.state, events,
     })
-    options.onFrame({ timeMs, waitMs: phase === 'idle' ? 0 : Math.max(0, fromMs - audioMs), state: engine.state })
+    options.onFrame({ timeMs, waitMs: phase === 'idle' ? 0 : Math.max(0, fromMs - audioMs) / rate, state: engine.state })
     // Nach dem Ende der Musik läuft die Uhr weiter, falls die Noten länger sind als die Audiodatei.
-    if (phase === 'running' && musicEnded && timeMs >= lastNoteMs + TAIL_MS) {
+    const over = section ? timeMs > section.endMs + HIT_WINDOW_MS : musicEnded && timeMs >= lastNoteMs + TAIL_MS
+    if (phase === 'running' && over) {
       phase = 'ended'
       options.onEnd(engine.result())
     }

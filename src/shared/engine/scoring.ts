@@ -1,6 +1,7 @@
 // Konstanten, Punkte, Combo und Sterne für alle Instrumente.
 import { NOTE_HELD, NOTE_HIT, NOTE_MISSED } from '../types.ts'
-import type { EngineEvent, EngineState, GameResult, Note } from '../types.ts'
+import type { Chart, EngineEvent, EngineState, GameResult, Note, Track } from '../types.ts'
+import { STAR_POWER_FACTOR, StarPower } from './starpower.ts'
 
 export const HIT_WINDOW_MS = 70          // vor und nach der Note, Grenze eingeschlossen
 export const STRUM_BEFORE_GRIP_MS = 50   // so lange wartet ein Anschlag auf den passenden Griff
@@ -43,12 +44,14 @@ export class Scoring {
   /** Laufende gehaltene Noten: Index → bis wann ihre Punkte schon in `points` stecken. */
   readonly sustains = new Map<number, number>()
   private readonly notes: Note[]
+  private readonly starPower: StarPower
   private events: EngineEvent[] = []
   private points = 0
 
-  constructor(notes: Note[]) {
-    this.notes = notes
-    this.noteStates = new Uint8Array(notes.length)
+  constructor(track: Track, chart: Chart) {
+    this.notes = track.notes
+    this.starPower = new StarPower(track, chart)
+    this.noteStates = new Uint8Array(track.notes.length)
   }
 
   hit(noteIndex: number, timeMs: number): void {
@@ -60,6 +63,7 @@ export class Scoring {
     if (held) this.sustains.set(noteIndex, Math.max(timeMs, note.timeMs))
     this.noteStates[noteIndex] = held ? NOTE_HELD : NOTE_HIT
     this.events.push({ type: 'hit', noteIndex, timeMs })
+    if (this.starPower.hit(note.starPhrase, timeMs)) this.events.push({ type: 'starPhrase', timeMs })
   }
 
   miss(noteIndex: number, timeMs: number): void {
@@ -67,12 +71,14 @@ export class Scoring {
     this.setCombo(0, timeMs)
     this.noteStates[noteIndex] = NOTE_MISSED
     this.events.push({ type: 'miss', noteIndex, timeMs })
+    this.starPower.miss(this.notes[noteIndex]!.starPhrase)
   }
 
   /** Anschlag oder Schlag ohne passende Note. */
   overstrum(timeMs: number): void {
     this.setCombo(0, timeMs)
     this.events.push({ type: 'overstrum', timeMs })
+    this.starPower.overstrum(timeMs)
     for (const noteIndex of this.sustains.keys()) this.endSustain(noteIndex, timeMs)
   }
 
@@ -83,10 +89,28 @@ export class Scoring {
     this.events.push({ type: 'sustainEnd', timeMs })
   }
 
-  /** Bringt `state.score` auf den Stand von `timeMs` und gibt die neuen Ereignisse zurück. */
+  activateStarPower(timeMs: number): void {
+    if (!this.starPower.activate(timeMs)) return
+    this.updateMultiplier(timeMs)
+    this.events.push({ type: 'starPowerOn', timeMs })
+  }
+
+  /** Zu diesem Zeitpunkt muss das Instrument `endStarPower` aufrufen, Infinity ohne laufende Star Power. */
+  get starPowerEndMs(): number {
+    return this.starPower.endMs
+  }
+
+  endStarPower(timeMs: number): void {
+    this.starPower.end()
+    this.updateMultiplier(timeMs)
+    this.events.push({ type: 'starPowerOff', timeMs })
+  }
+
+  /** Bringt `state.score` und die Star-Power-Leiste auf den Stand von `timeMs` und gibt die neuen Ereignisse zurück. */
   flush(timeMs: number): EngineEvent[] {
     // Laufende Haltepunkte nur anzeigen, nicht verbuchen: sonst hinge die Rundung von der Bildrate ab.
     this.state.score = Math.round(this.points + this.openSustainPoints(timeMs))
+    this.state.starPower = this.starPower.levelAt(timeMs)
     const events = this.events
     this.events = []
     return events
@@ -104,10 +128,15 @@ export class Scoring {
   }
 
   private setCombo(combo: number, timeMs: number): void {
-    this.settle(timeMs) // bis hierher gilt der alte Multiplikator
     this.state.combo = combo
     this.state.maxCombo = Math.max(this.state.maxCombo, combo)
-    this.state.multiplier = multiplierFor(combo)
+    this.updateMultiplier(timeMs)
+  }
+
+  private updateMultiplier(timeMs: number): void {
+    this.settle(timeMs) // bis hierher gilt der alte Multiplikator
+    this.state.starPowerActive = this.starPower.active
+    this.state.multiplier = multiplierFor(this.state.combo) * (this.starPower.active ? STAR_POWER_FACTOR : 1)
   }
 
   private openSustainPoints(timeMs: number): number {

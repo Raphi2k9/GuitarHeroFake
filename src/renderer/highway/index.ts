@@ -1,4 +1,6 @@
 import type { Chart, EngineEvent, EngineState, Track } from '../../shared/types'
+import type { BoardOptions } from './board'
+import { createDrumHighway } from './drums'
 import { createGuitarHighway } from './guitar'
 
 export interface HighwayFrame {
@@ -15,8 +17,8 @@ export interface Highway {
 }
 
 export function createHighway(
-  canvas: HTMLCanvasElement, track: Track, chart: Chart, opts: { noteSpeed: number },
+  canvas: HTMLCanvasElement, track: Track, chart: Chart, options: BoardOptions,
 ): Highway {
-  if (track.instrument === 'drums') throw new Error('createHighway: Schlagzeugbahn noch nicht umgesetzt (#18)')
-  return createGuitarHighway(canvas, track, chart, opts.noteSpeed)
+  const create = track.instrument === 'drums' ? createDrumHighway : createGuitarHighway
+  return create(canvas, track, chart, options)
 }

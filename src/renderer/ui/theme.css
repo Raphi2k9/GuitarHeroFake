@@ -205,3 +205,9 @@ option {
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
+
+.stars {
+  color: #ffe11f;
+  letter-spacing: 0.1em;
+  > span { color: var(--surface-raised); }
+}

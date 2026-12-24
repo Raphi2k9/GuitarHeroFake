@@ -1,0 +1,35 @@
+.screen.settings {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--space-4);
+  align-content: start;
+  align-items: start;
+
+  > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  > div { display: flex; flex-direction: column; gap: var(--space-4); }
+  h3 { margin: 0 0 var(--space-2); font-size: 1rem; }
+}
+.folder { width: 100%; }
+.folder .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.key-groups { display: grid; gap: var(--space-4); width: 100%; }
+.key-row { display: grid; grid-template-columns: 1fr 10rem 10rem; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.key-slot {
+  overflow: hidden;
+  padding: var(--space-1);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &.waiting { border-color: var(--focus); background: var(--bg); color: var(--focus); }
+}
+.key-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--bg);
+
+  kbd { padding: var(--space-1) var(--space-3); background: var(--accent); color: var(--bg); font: inherit; font-weight: 700; }
+}

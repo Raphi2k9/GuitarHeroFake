@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { padDip } from './drums'
 import { AHEAD, firstAt, laneX, unitsPerMs, zAt } from './layout'
 
 test('bei exakt timeMs einer Note liegt ihre Mitte auf der Trefferlinie', () => {
@@ -22,4 +23,10 @@ test('firstAt findet den ersten Eintrag ab einer Zeit', () => {
   const items = [0, 500, 500, 1000].map((timeMs) => ({ timeMs }))
   expect([-1, 0, 1, 500, 1000, 1001].map((ms) => firstAt(items, ms))).toEqual([0, 0, 1, 1, 3, 4])
   expect(firstAt([], 0)).toBe(0)
+})
+
+test('ein Pad federt nach dem Schlag ein, zurück und kommt zur Ruhe', () => {
+  expect(padDip(0)).toBeLessThan(-0.1)
+  expect(padDip(100)).toBeGreaterThan(0)
+  expect([-1, 401, Infinity].map(padDip)).toEqual([0, 0, 0])
 })

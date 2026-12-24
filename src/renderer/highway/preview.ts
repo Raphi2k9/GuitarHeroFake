@@ -1,9 +1,9 @@
 // Vorschau der Notenbahn, nur mit `npm run dev`: http://localhost:5173/highway/preview.html
 // Nicht im fertigen Spiel, weil der Build nur index.html kennt.
-// ?speed=1–10  Notentempo   ?notes=2000  so viele Noten, viermal so dicht   ?at=12500  Zeit anhalten (ms)
+// ?speed=1–10  Notentempo   ?notes=2000  so viele Noten, viermal so dicht   ?at=12500  Zeit anhalten (ms)   ?instrument=drums|rhythm
 import {
   NOTE_HELD, NOTE_HIT, NOTE_MISSED, NOTE_PENDING,
-  type Chart, type EngineEvent, type EngineState, type Note, type Track,
+  INSTRUMENTS, type Chart, type EngineEvent, type EngineState, type Note, type Track,
 } from '../../shared/types'
 import { createHighway } from './index'
 
@@ -11,6 +11,7 @@ const params = new URLSearchParams(location.search)
 const noteCount = Number(params.get('notes') ?? 56)
 const noteSpeed = Number(params.get('speed') ?? 5)
 const frozenAt = params.get('at')
+const instrument = INSTRUMENTS.find((name) => name === params.get('instrument')) ?? 'guitar'
 
 const BEAT_MS = 500
 const FIRST = 4
@@ -24,18 +25,22 @@ const PATTERN: { lanes: number[]; kind?: Note['kind']; steps?: number }[] = [
   { lanes: [] }, { lanes: [3], kind: 'tap' }, { lanes: [4], kind: 'tap' }, { lanes: [], kind: 'hopo' },
   { lanes: [0, 1, 2] }, { lanes: [], steps: 1 }, { lanes: [3], kind: 'hopo' }, { lanes: [1, 3], steps: 0.75 },
 ]
-const notes: Note[] = Array.from({ length: noteCount }, (_, i) => {
-  const { lanes, kind = 'strum', steps = 0 } = PATTERN[i % PATTERN.length]!
+// Bassdrum auf jedem Viertel, abwechselnd allein und zusammen mit einem Pad oder zweien
+const DRUM_PATTERN = [[0], [1], [0, 2], [3], [0, 1, 4], [2], [0, 3], [4]]
+const notes: Note[] = Array.from({ length: noteCount }, (_, i): Note[] => {
+  const drums = instrument === 'drums'
+  const { lanes, kind = 'strum', steps = 0 } = drums ? { lanes: DRUM_PATTERN[i % DRUM_PATTERN.length]! } : PATTERN[i % PATTERN.length]!
   const timeMs = FIRST * BEAT_MS + i * STEP_MS
   const phrase = PHRASES.findIndex((beat) => timeMs >= beat * BEAT_MS && timeMs < (beat + 4) * BEAT_MS)
-  return {
+  const note: Note = {
     timeMs, lanes, kind, durationMs: steps * STEP_MS, durationBeats: (steps * STEP_MS) / BEAT_MS,
     starPhrase: phrase < 0 ? null : phrase,
   }
-})
+  return drums ? lanes.map((lane) => ({ ...note, lanes: [lane] })) : [note]
+}).flat()
 const durationMs = notes.at(-1)!.timeMs + 2000
 const track: Track = {
-  instrument: 'guitar', difficulty: 'expert', notes,
+  instrument, difficulty: 'expert', notes,
   starPhrases: PHRASES.map((beat) => ({ startMs: beat * BEAT_MS, endMs: (beat + 4) * BEAT_MS })),
 }
 const chart: Chart = {

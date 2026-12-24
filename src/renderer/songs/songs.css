@@ -1,0 +1,47 @@
+.screen.songs {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 28rem;
+  gap: var(--space-3) var(--space-5);
+  align-items: stretch;
+  overflow: hidden;
+
+  > header { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-3); }
+  > header h1 { flex: 1; }
+  > .panel { overflow-y: auto; }
+  .panel > .cover { width: 5rem; height: 5rem; font-size: 2.5rem; }
+}
+.song-picker { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; height: 100%; }
+.song-picker .list { flex: 1; min-height: 0; }
+.song-filter { display: grid; grid-template-columns: 1fr 12rem; gap: var(--space-3); padding: 0.25rem; }
+.song-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto 3rem;
+  align-items: center;
+  gap: var(--space-3);
+
+  > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  > span > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+  .muted { font-size: var(--text-small); }
+}
+.cover {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--surface-raised);
+  color: var(--muted);
+  object-fit: cover;
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  > span { width: 100%; font-size: var(--text-small); }
+  .button { padding: var(--space-1) var(--space-3); }
+  .button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+}
+.reasons { font-size: var(--text-small); }
+.reasons > span { display: block; }
+.how-to { max-width: 44rem; padding-left: 1.25rem; margin: 0; }

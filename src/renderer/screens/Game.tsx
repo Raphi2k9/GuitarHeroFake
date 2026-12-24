@@ -8,11 +8,8 @@ import { t } from '../i18n'
 import type { ScreenProps } from '../navigation'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import { messageOf } from '../ui/errors'
 import { showToast } from '../ui/Toast'
-
-/** Electron stellt Fehlern aus dem Hauptprozess seine eigene Meldung voran. */
-const messageOf = (error: unknown) =>
-  (error instanceof Error ? error.message : String(error)).replace(/^Error invoking remote method '\w+': (Error: )?/, '')
 
 export function Game({ params, navigate }: ScreenProps<'game'>) {
   const { songId, instrument, difficulty } = params

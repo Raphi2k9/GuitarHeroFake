@@ -12,7 +12,8 @@ import { DEFAULT_SETTINGS } from '../shared/types.ts'
 import { cleanText, createRooms, serverNow } from './rooms.ts'
 import type { Player, Timing } from './rooms.ts'
 
-export const MAX_MESSAGES_PER_SECOND = 30
+export const MAX_MESSAGES = 300 // pro Verbindung und Zeitfenster
+const MESSAGE_WINDOW_MS = 10_000 // so lang, dass nach einem Netzaussetzer alles Gestaute auf einmal ankommen darf
 export const MAX_FAILED_JOINS = 10 // pro Adresse und Zeitfenster
 export const MAX_CONNECTIONS_PER_ADDRESS = 50 // sonst könnte einer alle Räume belegen
 const TOO_MANY_REQUESTS = 429      // HTTP-Status, die Verbindung kommt dann gar nicht erst zustande
@@ -135,11 +136,11 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
     socket.on('message', (data) => {
       if (socket.readyState !== socket.OPEN) return
       const now = performance.now()
-      if (now - windowStart >= 1000) {
+      if (now - windowStart >= MESSAGE_WINDOW_MS) {
         windowStart = now
         messages = 0
       }
-      if (++messages > MAX_MESSAGES_PER_SECOND) {
+      if (++messages > MAX_MESSAGES) {
         send({ type: 'error', code: 'TOO_MANY_MESSAGES' })
         return socket.close(POLICY_VIOLATION)
       }

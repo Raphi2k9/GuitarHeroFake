@@ -1,5 +1,5 @@
-// Schnittstelle steht fest, die Umsetzung kommt mit #6.
 import type { Chart, EngineEvent, EngineState, Track } from '../../shared/types'
+import { createGuitarHighway } from './guitar'
 
 export interface HighwayFrame {
   timeMs: number
@@ -15,7 +15,8 @@ export interface Highway {
 }
 
 export function createHighway(
-  _canvas: HTMLCanvasElement, _track: Track, _chart: Chart, _opts: { noteSpeed: number },
+  canvas: HTMLCanvasElement, track: Track, chart: Chart, opts: { noteSpeed: number },
 ): Highway {
-  throw new Error('createHighway: noch nicht umgesetzt (#6)')
+  if (track.instrument === 'drums') throw new Error('createHighway: Schlagzeugbahn noch nicht umgesetzt (#18)')
+  return createGuitarHighway(canvas, track, chart, opts.noteSpeed)
 }

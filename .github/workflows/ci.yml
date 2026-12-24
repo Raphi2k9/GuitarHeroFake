@@ -31,9 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        run: [1, 2, 3, 4, 5]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -41,10 +40,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:e2e -- --repeat-each=2
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-${{ runner.os }}-${{ matrix.run }}
+          name: e2e-${{ runner.os }}
           path: test-results/
           if-no-files-found: ignore

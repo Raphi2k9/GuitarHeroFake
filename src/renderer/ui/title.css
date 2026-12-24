@@ -1,0 +1,79 @@
+.title {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  height: 100vh;
+  padding: 1rem 0 1rem 4.5rem;
+  overflow: hidden;
+  background: radial-gradient(circle at 95% 58%, #3d1470, transparent 45%);
+
+  h1 { width: 54rem; max-width: 94%; }
+  h1 svg { display: block; width: 100%; overflow: visible; }
+
+  nav { position: relative; }
+  nav button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 17rem;
+    height: 4rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 1.75rem;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+
+    svg { position: absolute; left: 17rem; top: 2rem; width: 1px; height: 1px; overflow: visible; pointer-events: none; scale: calc(1rem / 16px); }
+    &:focus { color: var(--text); }
+    &:focus .string { stroke: var(--lane); stroke-width: 5; animation: pluck 0.35s ease-out; }
+    &:focus .light { fill: var(--lane); }
+    &:focus svg { filter: drop-shadow(0 0 0.5rem var(--lane)); }
+  }
+  .string { stroke: #5a3f96; stroke-width: 2; }
+  .key { fill: #0d0620; stroke: var(--lane); stroke-width: 5; stroke-linejoin: round; }
+  .light { fill: color-mix(in srgb, var(--lane) 20%, #0d0620); }
+
+  .neck { position: absolute; left: 17rem; top: 50%; width: 60rem; translate: 0 -50%; overflow: visible; pointer-events: none; }
+  .board { fill: var(--surface); }
+  .beat { stroke: #4b2f86; stroke-width: 1.5; }
+  .measure { stroke: #b06cff; stroke-width: 3; }
+  .rail { stroke-width: 6; }
+  .magenta { stroke: var(--rail-left); }
+  .cyan { stroke: var(--rail-right); }
+
+  footer { display: flex; gap: 1rem; color: var(--muted); font-size: var(--text-small); }
+  footer button { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; }
+}
+
+.tube {
+  --tube: var(--rail-left);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.25rem var(--tube)) drop-shadow(0 0 1.25rem var(--tube));
+  animation: switch-on 0.8s linear;
+
+  & + & { --tube: var(--rail-right); animation-duration: 1.3s; }
+  .glass { stroke: var(--tube); stroke-width: 9; }
+  .core { stroke: #fff; stroke-width: 3; }
+}
+
+/* Eine Neonröhre springt an: höchstens zwei Lichtwechsel, damit nichts blitzt. */
+@keyframes switch-on {
+  0%, 30% { opacity: 0.15; }
+  35%, 55% { opacity: 0.8; }
+  60%, 75% { opacity: 0.25; }
+  80% { opacity: 1; }
+}
+@keyframes pluck {
+  0% { translate: 0 0; }
+  20% { translate: 0 -5px; }
+  40% { translate: 0 4px; }
+  60% { translate: 0 -2px; }
+  80% { translate: 0 1px; }
+}

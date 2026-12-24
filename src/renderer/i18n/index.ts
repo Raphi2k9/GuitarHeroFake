@@ -10,7 +10,17 @@ export const areas: Record<string, Texts> = Object.fromEntries(
 )
 
 let language: Language = 'de'
-export function setLanguage(next: Language): void { language = next }
+const listeners = new Set<() => void>()
+export const getLanguage = (): Language => language
+/** Wirkt sofort: App rendert danach alles neu. */
+export function setLanguage(next: Language): void {
+  language = next
+  for (const listener of listeners) listener()
+}
+export function onLanguageChange(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 
 export function t(key: string): string {
   const [area = '', name = ''] = key.split('.')

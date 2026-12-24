@@ -3,7 +3,7 @@ import { BoxGeometry, ExtrudeGeometry, Path, Shape, Vector2, type BufferGeometry
 
 type Outline = [number, number][]
 
-const circle: Outline = Array.from({ length: 28 }, (_, i) => {
+export const circle: Outline = Array.from({ length: 28 }, (_, i) => {
   const angle = (i / 28) * Math.PI * 2
   return [Math.cos(angle) * 0.38, Math.sin(angle) * 0.38]
 })

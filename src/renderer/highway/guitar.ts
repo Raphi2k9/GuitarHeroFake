@@ -1,29 +1,28 @@
-import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
+import { Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
 import { NOTE_HELD, NOTE_HIT, NOTE_MISSED, type Chart, type Track } from '../../shared/types'
 import { LANE_COLORS, OPEN_COLOR } from '../ui/lanes'
 import { Batch } from './batch'
 import { createBoard } from './board'
+import { Flash } from './flash'
 import type { Highway } from './index'
 import { AHEAD, BEHIND, firstAt, laneX, unitsPerMs, zAt } from './layout'
 import { LANE_SHAPES, STAR, bar, ring, solid } from './shapes'
+import { MISSED, MISSED_DARK, STAR_COLOR, STYLES, WHITE } from './styles'
 
-const LANES = 5
+const LANES = STYLES.guitar.laneCount
 const OPEN = 5 // Leersaite: zählt hier als sechste Form, quer über alle Spuren
 const OPEN_LANES = [OPEN]
-const FLASH_MS = 180
 
 const COLORS = [...LANE_COLORS, OPEN_COLOR].map((hex) => new Color(hex))
-const WHITE = new Color(0xffffff)
 const TAP_BODY = new Color(0xe9e2ff)
-const STAR_COLOR = new Color(0x9ff6ff)
-const MISSED = new Color(0x2b2440)
-const MISSED_TAIL = new Color(0x1f1933)
 
 export function createGuitarHighway(
   canvas: HTMLCanvasElement, track: Track, chart: Chart, noteSpeed: number,
 ): Highway {
   const { notes } = track
-  const board = createBoard(canvas, chart.beats, LANES, noteSpeed)
+  const style = STYLES[track.instrument]
+  const collarColor = new Color(style.collar)
+  const board = createBoard(canvas, chart.beats, style, noteSpeed)
   const { scene } = board
   const longestMs = notes.reduce((longest, note) => Math.max(longest, note.durationMs), 0)
 
@@ -42,6 +41,7 @@ export function createGuitarHighway(
       x: form === OPEN ? 0 : laneX(form, LANES),
       tailWidth: form === OPEN ? 1.2 : 0.2,
       body: add(new Batch(shape ? solid(shape, 1, 0.2, 0.05) : bar(4.9, 0.14, 0.3), noteMaterial, capacity, color)),
+      collar: add(new Batch(shape ? solid(shape, 1.16, 0.1) : bar(LANES, 0.08, 0.4), noteMaterial, capacity, color)),
       core: add(new Batch(shape ? solid(shape, 0.6, 0.24) : bar(4.5, 0.18, 0.13), glowMaterial, capacity, color)),
       tail: add(new Batch(bar(1, 0.03, 1), glowMaterial, capacity, color)),
     }
@@ -55,8 +55,9 @@ export function createGuitarHighway(
     const color = COLORS[lane]!
     const base = new Mesh(solid(shape, 1, 0.06), new MeshBasicMaterial({ color: 0x0d0620 }))
     const rim = new Mesh(ring(shape, 1.12, 0.86, 0.1), new MeshBasicMaterial({ color }))
+    const collar = new Mesh(ring(shape, 1.24, 1.12, 0.07), new MeshBasicMaterial({ color: collarColor }))
     const light = new Mesh(solid(shape, 0.72, 0.07), new MeshBasicMaterial())
-    for (const mesh of [base, rim, light]) {
+    for (const mesh of [base, rim, collar, light]) {
       mesh.position.x = laneX(lane, LANES)
       scene.add(mesh)
     }
@@ -64,14 +65,9 @@ export function createGuitarHighway(
   })
   const flashes = COLORS.map((color, form) => {
     const shape = LANE_SHAPES[form]
-    const material = new MeshBasicMaterial({
-      color: color.clone().lerp(WHITE, 0.5), transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false,
-    })
-    const mesh = new Mesh(shape ? solid(shape, 1.1, 0.02) : bar(LANES, 0.02, 0.5), material)
-    mesh.position.set(form === OPEN ? 0 : laneX(form, LANES), 0.11, 0)
-    scene.add(mesh)
-    return { mesh, material, startMs: -Infinity, sustained: false }
+    return shape ? new Flash(solid(shape, 1.1, 0.02), color, laneX(form, LANES), 0.7) : new Flash(bar(LANES, 0.02, 0.5), color, 0, 0)
   })
+  for (const { mesh } of flashes) scene.add(mesh)
 
   return {
     render({ timeMs, held, noteStates, events }) {
@@ -79,11 +75,12 @@ export function createGuitarHighway(
       for (const event of events) {
         if (event.type !== 'hit') continue
         const { lanes } = notes[event.noteIndex]!
-        for (const form of lanes.length ? lanes : OPEN_LANES) flashes[form]!.startMs = event.timeMs
+        for (const form of lanes.length ? lanes : OPEN_LANES) flashes[form]!.hit(event.timeMs)
       }
 
-      for (const { body, core, tail } of forms) {
+      for (const { body, collar, core, tail } of forms) {
         body.begin()
+        collar.begin()
         core.begin()
         tail.begin()
       }
@@ -104,7 +101,7 @@ export function createGuitarHighway(
           const form = forms[lane]!
           if (note.durationMs > 0 && near > far) {
             const width = form.tailWidth * (state === NOTE_HELD ? 1.5 : 1)
-            form.tail.add(form.x, 0.01, (near + far) / 2, width, 1, near - far, missed ? MISSED_TAIL : form.color)
+            form.tail.add(form.x, 0.01, (near + far) / 2, width, 1, near - far, missed ? MISSED_DARK : form.color)
           }
           if (state === NOTE_HELD) {
             flashes[lane]!.sustained = true
@@ -112,13 +109,15 @@ export function createGuitarHighway(
           }
           if (z > BEHIND) continue
           const tap = note.kind === 'tap'
+          form.collar.add(form.x, 0.03, z, 1, 1, 1, missed ? MISSED_DARK : collarColor)
           form.body.add(form.x, 0.05, z, 1, 1, 1, missed ? MISSED : tap ? TAP_BODY : form.color)
-          if (note.kind !== 'strum') form.core.add(form.x, 0.05, z, 1, 1, 1, missed ? MISSED_TAIL : tap ? form.color : WHITE)
-          if (note.starPhrase !== null) stars.add(form.x, 0.02, z, 1, 1, 1, missed ? MISSED_TAIL : STAR_COLOR)
+          if (note.kind !== 'strum') form.core.add(form.x, 0.05, z, 1, 1, 1, missed ? MISSED_DARK : tap ? form.color : WHITE)
+          if (note.starPhrase !== null) stars.add(form.x, 0.02, z, 1, 1, 1, missed ? MISSED_DARK : STAR_COLOR)
         }
       }
-      for (const { body, core, tail } of forms) {
+      for (const { body, collar, core, tail } of forms) {
         body.end()
+        collar.end()
         core.end()
         tail.end()
       }
@@ -128,15 +127,7 @@ export function createGuitarHighway(
         const key = keys[lane]!
         key.light.color.copy(key.color).multiplyScalar(held[lane] ? 1 : 0.12)
       }
-      for (const flash of flashes) {
-        // Nach einem Sprung zurück ist das Alter negativ, dann gibt es kein Aufblitzen.
-        const age = (timeMs - flash.startMs) / FLASH_MS
-        const burst = age >= 0 && age < 1 ? 1 - age : 0
-        flash.material.opacity = Math.max(burst, flash.sustained ? 0.45 : 0)
-        flash.mesh.visible = flash.material.opacity > 0
-        const size = 1 + (burst > 0 ? age * 0.7 : 0)
-        flash.mesh.scale.set(flash === flashes[OPEN] ? 1 : size, 1, size)
-      }
+      for (const flash of flashes) flash.update(timeMs)
       board.render(timeMs)
     },
     resize: board.resize,

@@ -1,11 +1,12 @@
 // Regeln für E-Gitarre und Akustik-/Rhythmusgitarre.
-import type { Engine, GameInput, InputAction, Note, Track } from '../types.ts'
+import type { Chart, Engine, GameInput, InputAction, Note, Track } from '../types.ts'
 import { HIT_WINDOW_MS, Scoring, STRUM_AFTER_AUTO_HIT_MS, STRUM_BEFORE_GRIP_MS, sustainEndMs } from './scoring.ts'
 
 const FRETS: InputAction[] = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4']
 
-export function createGuitarEngine({ notes }: Track): Engine {
-  const scoring = new Scoring(notes)
+export function createGuitarEngine(track: Track, chart: Chart): Engine {
+  const { notes } = track
+  const scoring = new Scoring(track, chart)
   const held = new Set<number>()
   const queue: GameInput[] = []
   let clock = -Infinity
@@ -72,6 +73,7 @@ export function createGuitarEngine({ notes }: Track): Engine {
         if (at < due) { due = at; run = action }
       }
       for (const i of scoring.sustains.keys()) consider(sustainEndMs(notes[i]!), (at) => scoring.endSustain(i, at))
+      consider(scoring.starPowerEndMs, (at) => scoring.endStarPower(at))
       if (strum) consider(strum.timeMs + STRUM_BEFORE_GRIP_MS, failStrum)
       if (arrived < notes.length) consider(notes[arrived]!.timeMs, (at) => { arrived++; hitByGrip(at, false) })
       if (next < notes.length) {
@@ -95,6 +97,7 @@ export function createGuitarEngine({ notes }: Track): Engine {
       if (next >= notes.length || notes[next]!.timeMs > reachMs) failStrum(timeMs)
       return
     }
+    if (action === 'starPower' && down) return scoring.activateStarPower(timeMs)
     const lane = FRETS.indexOf(action)
     if (lane < 0 || held.has(lane) === down) return
     if (down) held.add(lane)

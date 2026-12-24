@@ -12,18 +12,13 @@ for (const instrument of ['E-Gitarre', 'Akustik / Rhythmus', 'Schlagzeug']) {
     await openSong(app, instrument)
     await expect(app.page.getByText('Rekord:')).toBeHidden()
     await app.page.getByRole('button', { name: 'Spielen' }).click()
-    await app.page.locator('main.game .loading').waitFor({ state: 'detached' })
-    await app.page.evaluate(() => { // TEMP
-      const gaps: number[] = (window as any).gaps = []
-      let last = performance.now()
-      const tick = () => { const now = performance.now(); if (now - last > 50) gaps.push(Math.round(now - last)); last = now; requestAnimationFrame(tick) }
-      requestAnimationFrame(tick)
-    })
 
     await expect(app.page.getByText('Bestenliste')).toBeVisible({ timeout: 75_000 })
     await expect(app.page.getByText('Neuer Rekord!')).toBeVisible()
     const [hits, notes] = (await app.page.locator('dt:text("Getroffen") + dd').innerText()).split(' / ').map(Number)
-    console.log('MESSUNG', instrument, hits, notes, await app.page.evaluate(() => JSON.stringify((window as any).gaps)))
+    // Keine Full Combo verlangen: Ruckelt der Rechner länger als das Trefferfenster (70 ms), verfehlt auch der Bot.
+    expect(notes).toBeGreaterThan(0)
+    expect(hits! / notes!).toBeGreaterThanOrEqual(0.9)
     const score = await app.page.locator('.result-score').innerText()
 
     await app.page.getByRole('button', { name: 'Liedauswahl' }).click()

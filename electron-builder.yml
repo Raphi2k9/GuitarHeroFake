@@ -1,0 +1,30 @@
+appId: io.github.raphi2k9.guitarherofake
+productName: GuitarHeroFake
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: songs
+    to: songs
+publish: null
+win:
+  target:
+    - { target: nsis, arch: x64 }
+    - { target: portable, arch: x64 }
+nsis:
+  # Installiert für den angemeldeten Nutzer, deshalb ohne Administratorrechte.
+  oneClick: true
+  perMachine: false
+  # Einstellungen und Rekorde bleiben beim Deinstallieren liegen.
+  deleteAppDataOnUninstall: false
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
+linux:
+  target:
+    - { target: AppImage, arch: x64 }
+  category: Game
+  artifactName: ${productName}-${version}.${ext}

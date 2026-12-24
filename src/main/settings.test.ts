@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 const changed: Settings = {
-  ...DEFAULT_SETTINGS, language: 'en', playerName: 'Ada', serverUrl: 'wss://spiel.example:8443/a', songsDir: '/lieder', noteSpeed: 8,
+  ...DEFAULT_SETTINGS, language: 'en', playerName: 'Ada', serverUrl: 'wss://spiel.example:8443/a', songsDir: '/lieder', noteSpeed: 8, reduceEffects: 'on',
   audioOffsetMs: -37, videoOffsetMs: 12, volume: { master: 0.1, music: 0, effects: 1 },
   keys: { ...DEFAULT_SETTINGS.keys, fret0: ['KeyQ', 'Digit1'] },
 }

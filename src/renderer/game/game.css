@@ -1,0 +1,49 @@
+.game {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .loading { position: absolute; inset: 0; display: grid; place-content: center; font-size: var(--text-large); }
+}
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: var(--space-5);
+  pointer-events: none;
+}
+.hud-play, .hud-song { display: flex; flex-direction: column; gap: var(--space-1); width: 17rem; }
+.hud-song { text-align: right; }
+.hud-label { color: var(--muted); font-size: var(--text-small); }
+.hud-score, .hud-multiplier, .hud-combo { font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.15; }
+.hud-score { font-size: var(--text-title); }
+.hud-multiplier { margin-top: var(--space-3); color: var(--accent); font-size: 4rem; text-shadow: var(--glow-accent); }
+.hud-combo { color: var(--text); font-size: var(--text-large); }
+.hud-title { font-size: var(--text-large); font-weight: 650; overflow-wrap: anywhere; }
+.hud-bar {
+  height: 0.5rem;
+  background: var(--surface-raised);
+
+  > div { width: 0; height: 100%; background: var(--accent); }
+  &.star { position: relative; height: 0.75rem; }
+  &.star > div { background: var(--focus); }
+  /* Ab hier lässt sich Star Power zünden. */
+  &.star::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 0.125rem; background: var(--text); }
+}
+.star-active {
+  .hud-multiplier { color: var(--focus); text-shadow: var(--glow-focus); }
+  .hud-bar.star { box-shadow: var(--glow-focus); }
+}
+.hud-countdown {
+  position: absolute;
+  inset: 22% 0 auto;
+  font-size: 9rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-shadow: var(--glow-accent);
+  pointer-events: none;
+}

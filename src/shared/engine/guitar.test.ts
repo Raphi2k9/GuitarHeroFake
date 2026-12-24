@@ -236,12 +236,6 @@ test('Sterne aus Punkte ÷ Grundpunkte', () => {
   expect(starsFor(0, 0)).toBe(0)
 })
 
-test('starPower bleibt 0', () => {
-  const engine = start(note(1000, [0]))
-  play(engine, 2000, press(900, 0), strum(1000), [{ action: 'starPower', down: true, timeMs: 1100 }])
-  expect(engine.state).toMatchObject({ starPower: 0, starPowerActive: false })
-})
-
 // --- Testlied und Bildrate ---
 
 /** Kleinster Ersatz für den Adapter aus #3, reicht nur für das Testlied. */

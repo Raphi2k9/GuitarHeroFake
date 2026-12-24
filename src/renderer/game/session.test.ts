@@ -19,6 +19,7 @@ vi.mock('../input', () => ({
 }))
 vi.stubGlobal('requestAnimationFrame', (cb: () => void) => fake.frames.push(cb))
 vi.stubGlobal('cancelAnimationFrame', () => { fake.frames = [] })
+vi.stubGlobal('matchMedia', () => ({ matches: false }))
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
 const note = (timeMs: number): Note => ({ timeMs, durationMs: 0, durationBeats: 0, lanes: [0], kind: 'strum', starPhrase: null })

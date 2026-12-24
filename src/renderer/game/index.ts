@@ -53,7 +53,10 @@ export function createGameSession(options: GameOptions): GameSession {
   const ownStem = stems.find(({ name }) => name === track.instrument)?.name
   const lastNoteMs = track.notes.reduce((last, note) => Math.max(last, note.timeMs + note.durationMs), 0)
 
-  const highway = createHighway(canvas, track, chart, { noteSpeed: settings.noteSpeed })
+  const reduceEffects = settings.reduceEffects === 'auto'
+    ? matchMedia('(prefers-reduced-motion: reduce)').matches
+    : settings.reduceEffects === 'on'
+  const highway = createHighway(canvas, track, chart, { noteSpeed: settings.noteSpeed, reduceEffects })
   const audio = createAudioPlayer()
   audio.setVolume(settings.volume)
   audio.setRate(rate)

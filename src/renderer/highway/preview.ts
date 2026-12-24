@@ -1,6 +1,6 @@
 // Vorschau der Notenbahn, nur mit `npm run dev`: http://localhost:5173/highway/preview.html
 // Nicht im fertigen Spiel, weil der Build nur index.html kennt.
-// ?speed=1–10  Notentempo   ?notes=2000  so viele Noten, viermal so dicht   ?at=12500  Zeit anhalten (ms)   ?instrument=drums|rhythm
+// ?speed=1–10  Notentempo   ?notes=2000  so viele Noten, viermal so dicht   ?at=12500  Zeit anhalten (ms)   ?instrument=drums|rhythm   ?star  Star Power   ?reduce  weniger Effekte
 import {
   NOTE_HELD, NOTE_HIT, NOTE_MISSED, NOTE_PENDING,
   INSTRUMENTS, type Chart, type EngineEvent, type EngineState, type Note, type Track,
@@ -53,7 +53,7 @@ const noteStates = new Uint8Array(notes.length)
 const held = [false, false, false, false, false]
 const events: EngineEvent[] = []
 const state: EngineState = {
-  score: 0, combo: 0, maxCombo: 0, multiplier: 1, hits: 0, misses: 0, starPower: 0, starPowerActive: false,
+  score: 0, combo: 0, maxCombo: 0, multiplier: 1, hits: 0, misses: 0, starPower: 0, starPowerActive: params.has('star'),
 }
 function simulate(timeMs: number): void {
   events.length = 0
@@ -75,7 +75,7 @@ function simulate(timeMs: number): void {
 
 const canvas = document.querySelector('canvas')!
 const output = document.querySelector('output')!
-const highway = createHighway(canvas, track, chart, { noteSpeed })
+const highway = createHighway(canvas, track, chart, { noteSpeed, reduceEffects: params.has('reduce') })
 window.addEventListener('resize', () => highway.resize(window.innerWidth, window.innerHeight))
 
 const gl = canvas.getContext('webgl2')!

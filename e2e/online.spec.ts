@@ -1,3 +1,4 @@
+import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
 import { startServer, type GameServer } from '../src/server/server'
@@ -8,7 +9,10 @@ import { expect, test as base, type App } from './app'
 const test = base.extend<{ server: GameServer; openRoom: (kim?: Partial<Settings>) => Promise<{ alex: App; kim: App }> }>({
   server: async ({}, use) => {
     const server = await startServer({ port: 0 })
+    const delay = monitorEventLoopDelay(); delay.enable() // DIAG
+    const timer = setInterval(() => { console.log('server loop max', Math.round(delay.max / 1e6), 'ms'); delay.reset() }, 5000)
     await use(server)
+    clearInterval(timer)
     await server.close()
   },
   openRoom: ({ server, startApp }, use) => use(async (settings) => {
@@ -17,6 +21,30 @@ const test = base.extend<{ server: GameServer; openRoom: (kim?: Partial<Settings
       startApp({ serverUrl, playerName: 'Alex' }),
       startApp({ serverUrl, playerName: 'Kim', ...settings }),
     ])
+    for (const [name, { page }] of Object.entries({ alex, kim })) { // DIAG
+      page.on('console', (message) => { if (message.text().startsWith('DIAG')) console.log(name, message.text()) })
+      await page.evaluate(() => {
+        const t0 = performance.now()
+        const say = (text: string) => console.log(`DIAG ${((performance.now() - t0) / 1000).toFixed(1)}s ${text}`)
+        let got = 0, sent = 0, frames = 0, lastGot = performance.now(), worst = 0, bytes = 0
+        const Original = window.WebSocket
+        window.WebSocket = class extends Original {
+          constructor(url: string | URL) {
+            super(url)
+            this.addEventListener('message', ({ data }) => {
+              const now = performance.now(); worst = Math.max(worst, now - lastGot); lastGot = now; got++
+              if (/"(error|startAt|results|load)"/.test(data)) say('< ' + String(data).slice(0, 120))
+            })
+            this.addEventListener('close', ({ code, reason, wasClean }) => say(`CLOSE ${code} ${reason} clean=${wasClean}`))
+          }
+          send(data: string) { sent++; bytes = this.bufferedAmount; super.send(data) }
+          close() { say('client close() ' + (new Error().stack ?? '').split('\n').slice(2, 5).join(' | ')); super.close() }
+        }
+        const tick = () => { frames++; requestAnimationFrame(tick) }
+        requestAnimationFrame(tick)
+        setInterval(() => { say(`got=${got} sent=${sent} fps=${(frames / 5).toFixed(1)} worstGap=${Math.round(worst)} buffered=${bytes}`); got = sent = frames = worst = 0 }, 5000)
+      })
+    }
     for (const { page } of [alex, kim]) await page.getByRole('button', { name: 'Online' }).click()
     await alex.page.getByRole('button', { name: 'Raum erstellen' }).click()
     const code = await alex.page.getByRole('heading', { name: 'Raumcode' }).innerText()

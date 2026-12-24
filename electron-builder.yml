@@ -9,7 +9,15 @@ files:
 extraResources:
   - from: songs
     to: songs
+  # Stecken im gebündelten Code, deshalb legt electron-builder ihre Lizenztexte nicht selbst bei.
+  - from: node_modules/react/LICENSE
+    to: licenses/react.txt
+  - from: node_modules/three/LICENSE
+    to: licenses/three.txt
 publish: null
+toolsets:
+  # Der voreingestellte Starter braucht libfuse2, das vielen Linux-Systemen fehlt.
+  appimage: 1.0.3
 win:
   target:
     - { target: nsis, arch: x64 }

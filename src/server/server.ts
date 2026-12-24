@@ -14,6 +14,7 @@ import type { Player, Timing } from './rooms.ts'
 
 export const MAX_MESSAGES_PER_SECOND = 30
 export const MAX_FAILED_JOINS = 10 // pro Adresse und Zeitfenster
+export const MAX_CONNECTIONS = 50   // pro Adresse
 const MAX_BUFFERED_BYTES = 256 * 1024
 const POLICY_VIOLATION = 1008      // WebSocket-Schließcode
 
@@ -69,6 +70,8 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
   const failedJoins = new Map<string, number>()
   const joinWindow = setInterval(() => failedJoins.clear(), config.joinWindowMs)
 
+  const connections = new Map<string, number>()
+
   function addressOf(request: IncomingMessage): string {
     // Der letzte Eintrag stammt vom eigenen Proxy, alles davor kann der Client erfinden.
     const forwarded = config.trustProxy ? request.headers['x-forwarded-for']?.toString().split(',').at(-1)?.trim() : ''
@@ -114,10 +117,22 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
       if (error) send({ type: 'error', code: error })
     }
 
+    const open = (connections.get(address) ?? 0) + 1
+    connections.set(address, open)
+    socket.on('error', () => {}) // zu große oder kaputte Pakete: ws schließt die Verbindung selbst
+    socket.on('close', () => {
+      const left = connections.get(address)! - 1
+      if (left > 0) connections.set(address, left)
+      else connections.delete(address)
+      if (player) rooms.leave(player)
+    })
+    if (open > MAX_CONNECTIONS) {
+      send({ type: 'error', code: 'SERVER_FULL' })
+      return socket.close(POLICY_VIOLATION)
+    }
+
     alive.add(socket)
     socket.on('pong', () => alive.add(socket))
-    socket.on('error', () => {}) // zu große oder kaputte Pakete: ws schließt die Verbindung selbst
-    socket.on('close', () => { if (player) rooms.leave(player) })
     socket.on('message', (data) => {
       if (socket.readyState !== socket.OPEN) return
       const now = performance.now()

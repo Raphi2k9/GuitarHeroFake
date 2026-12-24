@@ -8,7 +8,7 @@ import type { ClientMessage, ErrorCode, GameMode, RoomState, ServerMessage } fro
 import type { GameResult } from '../shared/types.ts'
 import { cleanText, createRooms, MAX_ROOMS } from './rooms.ts'
 import type { Player } from './rooms.ts'
-import { MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
+import { MAX_CONNECTIONS, MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
 import type { GameServer, ServerOptions } from './server.ts'
 
 const song = { songId: 'abc123', title: 'Metronom', artist: 'Test', durationMs: 1000 }
@@ -420,6 +420,25 @@ test('Raumcodes lassen sich nicht durchprobieren, auch nicht mit neuer Verbindun
   const friend = await join(port, 'Freund', from('203.0.113.2'))
   friend.send({ type: 'joinRoom', code })
   expect((await friend.next('room')).players).toHaveLength(2)
+})
+
+test('zu viele Verbindungen von einer Adresse werden abgelehnt, andere nicht', async () => {
+  const port = await serve({ trustProxy: true })
+  const from = (address: string) => ({ headers: { 'X-Forwarded-For': address } })
+  const clients = await Promise.all(Array.from({ length: MAX_CONNECTIONS }, () => join(port, 'Viele', from('203.0.113.1'))))
+  const refused = await open(port, from('203.0.113.1'))
+  expect(await refused.error()).toBe('SERVER_FULL')
+  expect(await refused.closed).toBe(1008)
+  await join(port, 'Anderer', from('203.0.113.2'))
+
+  // Geht einer, ist wieder Platz. Der Server merkt das kurz nach dem Client.
+  clients[0]!.socket.close()
+  await clients[0]!.closed
+  await expect.poll(async () => {
+    const client = await open(port, from('203.0.113.1'))
+    client.send({ type: 'hello', protocol: PROTOCOL_VERSION, name: 'Neu' })
+    return Promise.race([client.next('welcome').then(() => 'drin', () => 'keine Antwort'), client.closed])
+  }).toBe('drin')
 })
 
 test('IPv6-Adressen zählen pro /64-Netz', () => {

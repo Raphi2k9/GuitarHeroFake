@@ -3,7 +3,7 @@ import type { GameMode } from '../../shared/protocol'
 import type { EngineState, GameResult } from '../../shared/types'
 import { startServer, type ServerOptions } from '../../server/server'
 import { createNetClient, type NetClient } from '../net'
-import { bandStars, createMatch, outcome, standing, type Match, type MatchPlayer, type MatchResults } from './index'
+import { bandStars, bestPlayers, createMatch, outcome, standing, teamScore, type Match, type MatchPlayer, type MatchResults } from './index'
 
 const cleanups: (() => unknown)[] = []
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup() })
@@ -138,6 +138,45 @@ test('Band allein', async () => {
   await seats[0]!.match.loaded()
   seats[0]!.match.finish(result(50))
   await vi.waitFor(() => expect(seats[0]!.events.onResults).toHaveBeenCalledWith(expect.objectContaining({ winner: null, teams: [{ team: 0, score: 50 }] })))
+})
+
+test('3 gegen 3: überall dieselben Teamsummen, Unentschieden trotz verschiedener Einzelpunkte', async () => {
+  const { seats } = await play('teams', ['A', 'B', 'C', 'D', 'E', 'F'])
+  await Promise.all(seats.map(({ match }) => match.loaded()))
+  const teamOf = ({ match }: Seat) => match.players.find(({ id }) => id === match.ownId)!.team
+  const scores: number[] = []
+  for (const team of [0, 1]) seats.filter((seat) => teamOf(seat) === team).forEach((seat, i) => { scores[seats.indexOf(seat)] = team === 0 ? 200 : [100, 200, 300][i]! })
+  seats.forEach(({ match }, i) => match.update(state(scores[i]!)))
+  for (const { match } of seats) {
+    expect(match.mode).toBe('teams')
+    await vi.waitFor(() => expect([0, 1].map((team) => teamScore(match.players, team))).toEqual([600, 600]))
+    expect(standing(match.players, match.ownId)).toEqual({ lead: 0, share: 0.5 })
+  }
+  seats.forEach(({ match }, i) => match.finish(result(scores[i]!)))
+  await vi.waitFor(() => seats.forEach(({ events }) => expect(events.onResults).toHaveBeenCalledOnce()))
+  for (const { match, events } of seats) {
+    const results = events.onResults.mock.lastCall![0] as MatchResults
+    expect(results.teams).toEqual([{ team: 0, score: 600 }, { team: 1, score: 600 }])
+    expect(outcome(results, match.ownId)).toBe('draw')
+    expect(bestPlayers(results).map(({ score }) => score)).toEqual([300])
+  }
+})
+
+test('2 gegen 2: Punkte eines Aussteigers zählen fürs Team, für die beste Einzelleistung nicht', async () => {
+  const { seats } = await play('teams', ['A', 'B', 'C', 'D'])
+  await Promise.all(seats.map(({ match }) => match.loaded()))
+  const [a, b, c, d] = seats as [Seat, Seat, Seat, Seat] // abwechselnd verteilt: A und C gegen B und D
+  a.match.update(state(900))
+  await vi.waitFor(() => expect(player(c, 'A')?.score).toBe(900))
+  a.net.close()
+  await vi.waitFor(() => expect(player(c, 'A')?.left).toBe(true))
+  c.match.finish(result(200))
+  for (const seat of [b, d]) seat.match.finish(result(500))
+  await vi.waitFor(() => expect(c.events.onResults).toHaveBeenCalled())
+  const results = c.events.onResults.mock.lastCall![0] as MatchResults
+  expect(results.teams).toEqual([{ team: 0, score: 1100 }, { team: 1, score: 1000 }])
+  expect(outcome(results, c.match.ownId)).toBe('won')
+  expect(bestPlayers(results).map(({ name }) => name).sort()).toEqual(['B', 'D'])
 })
 
 test('Spielstand zählt ganze Teams, ohne Punkte steht es gleich', () => {

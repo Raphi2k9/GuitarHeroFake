@@ -2,7 +2,7 @@
 
 Zum Online-Spielen braucht ihr einen gemeinsamen Server. Er verteilt nur Räume, Startzeit und Punkte. Lieder überträgt er nicht, die braucht jeder selbst. Es wird nichts gespeichert: Nach einem Neustart sind alle Räume weg.
 
-Du brauchst [Docker](https://docs.docker.com/get-docker/) mit Compose und dieses Repo:
+Du brauchst [Docker](https://docs.docker.com/get-docker/) ab Version 27 mit Compose und dieses Repo:
 
 ```bash
 git clone https://github.com/Raphi2k9/GuitarHeroFake.git

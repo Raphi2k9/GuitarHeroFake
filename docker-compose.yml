@@ -22,3 +22,7 @@ services:
 
 volumes:
   caddy_data:
+
+networks:
+  default:
+    enable_ipv6: true # sonst kommen alle IPv6-Spieler mit derselben Adresse an und teilen sich die Grenzen

@@ -32,7 +32,7 @@ export function Match({ params, navigate }: ScreenProps<'match'>) {
         showToast(problemText(code), 'error')
         if (code === 'TIMED_OUT' && !match.started) navigate('lobby')
       },
-      onResults: (results) => navigate('matchResults', { ...params, results, own: own.current }),
+      onResults: (results) => navigate('matchResults', { ...params, mode: match.mode, results, own: own.current }),
     })
   }, [])
 

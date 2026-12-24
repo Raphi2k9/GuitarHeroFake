@@ -13,6 +13,7 @@ export interface App {
   profile: string
   /** Beendet das Spiel und startet es mit denselben Einstellungen neu. */
   restart(): Promise<void>
+  close(): Promise<void>
 }
 
 const platformArgs = process.platform !== 'linux' ? []
@@ -45,8 +46,9 @@ export const test = base.extend<{ startApp: (settings?: Partial<Settings>) => Pr
       const app: App = {
         profile,
         page: await launch(profile),
+        close: () => running.get(profile)!.close(),
         async restart() {
-          await running.get(profile)!.close()
+          await app.close()
           app.page = await launch(profile)
         },
       }

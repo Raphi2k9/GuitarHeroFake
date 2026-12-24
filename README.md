@@ -17,8 +17,7 @@ Ein Rhythmusspiel für Windows und Linux. Farbige Noten kommen im Takt der Musik
 | Allein spielen mit allen drei Instrumenten, vier Schwierigkeiten, Bestenliste | geht |
 | Schwere Stellen langsamer üben | geht |
 | Eigene Lieder | geht, siehe [Lieder hinzufügen](docs/lieder.md) |
-| Online einen Raum erstellen und mit einem Code beitreten | geht, das gemeinsame Spielen fehlt noch |
-| 1 gegen 1, Band, Team gegen Team | geplant |
+| Online spielen: 1 gegen 1, Band, Team gegen Team | geht, mit einem [eigenen Server](#online) |
 
 Den genauen Plan zeigt [Issue 1](https://github.com/Raphi2k9/GuitarHeroFake/issues/1).
 
@@ -97,7 +96,25 @@ Unter **Übung** wiederholst du eine schwere Stelle, so oft du willst. Wähle mi
 
 Zum Online-Spielen braucht ihr einen gemeinsamen Server, den einer von euch betreibt: [Server einrichten](docs/server.md). Seine Adresse trägt jeder unter **Einstellungen → Serveradresse** ein.
 
-Danach erstellt einer unter **Online** einen Raum und gibt den Code weiter. Lieder werden nicht übertragen: Jeder braucht denselben Liedordner. Bisher könnt ihr euch im Raum treffen und ein Lied wählen, das gemeinsame Spielen kommt noch.
+![Band-Modus: neben der Notenbahn stehen die gemeinsamen Punkte und die drei Mitspieler](docs/bilder/online.png)
+
+### So läuft eine Runde
+
+1. Einer wählt **Online**, einen Modus und **Raum erstellen**. Das ist der Host. Er gibt den Raumcode aus fünf Zeichen weiter.
+2. Die anderen geben den Code unter **Online** ein und klicken auf **Beitreten**.
+3. Der Host wählt das Lied. Lieder werden nicht übertragen: Jeder braucht denselben Liedordner auf dem eigenen PC.
+4. Jeder klickt auf **Ich bin bereit**, dann startet der Host. Das Lied beginnt bei allen gleichzeitig.
+5. Am Ende seht ihr alle Ergebnisse. Mit **Revanche** oder in der Band mit **Nochmal** geht es zurück in den Raum.
+
+Online gibt es keine Pause: `Esc` öffnet nur ein Menü, das Lied läuft weiter. **Aufgeben** beendet dort dein Lied und verlässt auch den Raum. Die anderen können zu Ende spielen.
+
+### Die drei Modi
+
+| Modus | Spieler | Instrument | Schwierigkeit | Ziel |
+|---|---|---|---|---|
+| 1 gegen 1 | 2 | für beide gleich, wählt der Host | für beide gleich, wählt der Host | mehr Punkte als der andere |
+| Band | bis 3 | jeder ein anderes | jeder wählt selbst | gemeinsam möglichst viele Punkte |
+| Team gegen Team | bis 3 gegen 3, beide Teams gleich groß | im selben Team jeder ein anderes | für alle gleich, wählt der Host | mehr Punkte als das andere Team |
 
 ## Entwicklung starten
 
@@ -134,10 +151,14 @@ Deine eigenen Lieder bleiben auf deinem PC. Dieses Repo ist öffentlich: Lade hi
 
 GuitarHeroFake is a rhythm game for Windows and Linux, played with the keyboard. You can switch the game to English under **Einstellungen → Sprache**.
 
-- **Works today:** solo play with lead guitar, acoustic/rhythm guitar and drums, practice mode, your own songs, high scores, star power, online rooms with a code. Playing together online is not finished yet.
+- **Works today:** solo play with lead guitar, acoustic/rhythm guitar and drums, practice mode, your own songs, high scores, star power, online play.
 - **Download:** there is no release yet. Run it from source with the commands under [Entwicklung starten](#entwicklung-starten).
 - **Guitar keys:** `A` `S` `D` `F` `G` for the frets, `Enter` or `↓` to strum.
 - **Drum keys:** `A` `S` `K` `L` for the pads, `Space` for the bass drum.
 - **Both:** `Right Shift` or `Backspace` for star power, `Esc` to pause.
+- **Online:** you need a shared server that one of you runs, see [the server guide](docs/server.md) (German). Everyone enters its address in the settings. One player creates a room and becomes the host, the others join with the room code. The host picks the song, everyone clicks **I am ready**, the host starts. Everyone needs the same song folder. There is no pause online, and **Give up** also leaves the room.
+  - **1 vs 1:** both play the same instrument and difficulty, chosen by the host.
+  - **Band (up to 3):** everyone plays a different instrument at their own difficulty for one shared score.
+  - **Team vs team (up to 3 vs 3):** teams of equal size, different instruments within a team, the same difficulty for everyone, chosen by the host.
 - **Songs:** choose **Solo → Open song folder**, copy in a song folder in Clone Hero format, then choose **Rescan**. It needs `notes.chart` or `notes.mid` and at least one audio file (`.ogg`, `.opus`, `.mp3` or `.wav`). `.sng` files are not supported.
 - **Copyright:** keep your songs on your own PC. Do not upload them to this public repository.

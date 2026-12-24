@@ -8,7 +8,7 @@ import type { ClientMessage, ErrorCode, GameMode, RoomState, ServerMessage } fro
 import type { GameResult } from '../shared/types.ts'
 import { cleanText, createRooms, MAX_ROOMS } from './rooms.ts'
 import type { Player } from './rooms.ts'
-import { MAX_CONNECTIONS_PER_ADDRESS, MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
+import { MAX_CONNECTIONS_PER_ADDRESS, MAX_FAILED_JOINS, MAX_MESSAGES, networkOf, startServer } from './server.ts'
 import type { GameServer, ServerOptions } from './server.ts'
 
 const song = { songId: 'abc123', title: 'Metronom', artist: 'Test', durationMs: 1000 }
@@ -402,9 +402,18 @@ test('zu große Nachricht trennt nur den Absender', async () => {
 
 test('zu viele Nachrichten trennen die Verbindung', async () => {
   const client = await open(await serve())
-  for (let t = 0; t < MAX_MESSAGES_PER_SECOND * 3; t++) client.send({ type: 'ping', t })
+  for (let t = 0; t <= MAX_MESSAGES; t++) client.send({ type: 'ping', t })
   expect(await client.error()).toBe('TOO_MANY_MESSAGES')
   expect(await client.closed).toBe(1008)
+})
+
+test('nach einem Netzaussetzer dürfen gestaute Nachrichten auf einmal ankommen', async () => {
+  const client = await open(await serve())
+  // Länger als 30 s hält der Server eine stille Verbindung nicht: je Sekunde 5 Punktestände, dazu zwei Runden mit 10 Pings.
+  const last = 30 * 5 + 2 * 10
+  for (let t = 1; t <= last; t++) client.send({ type: 'ping', t })
+  await client.next('pong', ({ t }) => t === last)
+  expect(client.socket.readyState).toBe(WebSocket.OPEN)
 })
 
 test('Raumcodes lassen sich nicht durchprobieren, auch nicht mit neuer Verbindung', async () => {

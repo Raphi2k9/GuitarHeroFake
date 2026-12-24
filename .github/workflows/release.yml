@@ -30,9 +30,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Tag passt zur Version
+      - name: Tag passt zur Version, Lieder sind da
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          test -d songs
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -40,8 +42,10 @@ jobs:
       - name: Gepacktes Spiel starten (Linux)
         if: runner.os == 'Linux'
         run: |
-          chmod +x dist/*.AppImage
-          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node scripts/smoke-packaged.mjs dist/linux-unpacked/guitarherofake --no-sandbox
+          xvfb-run -a node scripts/smoke-packaged.mjs dist/*.AppImage
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract '*.desktop' > /dev/null)
+          grep '^Exec=' "$RUNNER_TEMP"/squashfs-root/*.desktop
+          ! grep -e --no-sandbox "$RUNNER_TEMP"/squashfs-root/*.desktop
       - name: Installieren, starten, aktualisieren, neu installieren (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -50,7 +54,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/smoke-packaged.mjs dist/win-unpacked/GuitarHeroFake.exe
           $setup = (Get-Item dist/GuitarHeroFake-Setup-*.exe).FullName
-          function Install { Start-Process $setup -ArgumentList '/S' -Wait }
+          function Install {
+            $code = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
+            if ($code -ne 0) { throw "Installer endet mit Code $code" }
+          }
           function Find-App([string]$name) {
             Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter $name | Select-Object -First 1 -ExpandProperty FullName
           }

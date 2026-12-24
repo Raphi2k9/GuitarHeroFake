@@ -27,4 +27,6 @@ linux:
   target:
     - { target: AppImage, arch: x64 }
   category: Game
+  # Ohne diese Zeile startet electron-builder das AppImage mit --no-sandbox.
+  executableArgs: []
   artifactName: ${productName}-${version}.${ext}

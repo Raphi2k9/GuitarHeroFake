@@ -37,8 +37,14 @@ export function getSettings(): Promise<Settings> {
   return settings
 }
 
+const chosenDirs = new Set([D.songsDir])
+/** Das Fenster darf keinen beliebigen Pfad setzen, nur einen, den der Spieler im Ordnerdialog gewählt hat. */
+export function allowSongsDir(dir: string): void { chosenDirs.add(dir) }
+
 export async function saveSettings(next: Settings): Promise<void> {
+  const { songsDir } = await getSettings()
   const checked = settingsSchema.parse(next)
+  if (!chosenDirs.has(checked.songsDir)) checked.songsDir = songsDir
   settings = Promise.resolve(checked)
   await saveJson(file(), checked)
 }

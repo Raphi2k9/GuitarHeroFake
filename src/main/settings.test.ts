@@ -31,10 +31,26 @@ const changed: Settings = {
 test('ohne Datei gelten die Standardwerte, Gespeichertes überlebt den Neustart', async () => {
   const first = await start()
   expect(await first.getSettings()).toEqual(DEFAULT_SETTINGS)
+  first.allowSongsDir('/lieder')
   await first.saveSettings(changed)
   expect(await first.getSettings()).toEqual(changed)
   expect(await (await start()).getSettings()).toEqual(changed)
   expect(readdirSync(electron.dir)).toEqual(['settings.json'])
+})
+
+test('ein Songordner gilt nur, wenn er im Dialog gewählt wurde', async () => {
+  const { allowSongsDir, getSettings, saveSettings } = await start()
+  allowSongsDir('/lieder')
+  await saveSettings(changed)
+  await saveSettings({ ...changed, songsDir: '\\\\fremd\\ordner' })
+  expect(await getSettings()).toMatchObject({ songsDir: '/lieder' })
+  await saveSettings({ ...changed, songsDir: '' })
+  expect(await getSettings()).toMatchObject({ songsDir: '' })
+  // nach einem Neustart gilt der gespeicherte weiter
+  await saveSettings(changed)
+  const next = await start()
+  await next.saveSettings({ ...changed, noteSpeed: 3 })
+  expect(await next.getSettings()).toMatchObject({ songsDir: '/lieder', noteSpeed: 3 })
 })
 
 test('bei schnellen Änderungen gewinnt die letzte', async () => {

@@ -3,6 +3,7 @@ import { GAME_MODES, type ClientMessage, type OnlineSong } from '../../shared/pr
 import { DIFFICULTIES, INSTRUMENTS, type Difficulty, type Instrument, type SongMeta } from '../../shared/types'
 import { getLanguage, t } from '../i18n'
 import type { ScreenProps } from '../navigation'
+import '../match/match.css'
 import { net, problemText } from '../net'
 import { startReason } from '../net/startReason'
 import { formatDuration, lastChoice, resolveLoadout, sortSongs, type Loadout } from '../songs/library'
@@ -115,7 +116,7 @@ export function Lobby({ navigate }: ScreenProps<'lobby'>) {
                 {player.id === me.id && <span className="muted"> ({t('lobby.you')})</span>}
                 {player.id === room.hostId && <span className="host">{t('lobby.host')}</span>}
               </span>
-              {mode === 'teams' && <span>{t(`lobby.team${player.team}`)}</span>}
+              {mode === 'teams' && <b className={`team${player.team}`}>{t(`lobby.team${player.team}`)}</b>}
               <span>{t(`songs.${player.instrument}`)}</span>
               <span>{t(`songs.${player.difficulty}`)}</span>
               {song && !player.hasSong

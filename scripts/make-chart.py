@@ -63,6 +63,7 @@ RATE = 44100
 HOP = 128
 WINDOW = 1024
 TICKS = 192  # pro Schlag
+LOUDNESS = 0.11  # alle Lieder ungefähr gleich laut
 
 
 def load(path, channels=1):
@@ -296,7 +297,8 @@ def main(name, source_dir):
         return out
 
     stems = {stem: place(names) for stem, names in song['stems'].items()}
-    louder = 0.85 / np.abs(sum(stems.values())).max()
+    whole = sum(stems.values())
+    louder = min(LOUDNESS / np.sqrt((whole ** 2).mean()), 0.85 / np.abs(whole).max())
     for stem, x in stems.items():
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', '-map_metadata', '-1',
                         '-c:a', 'libvorbis', '-q:a', '5', str(target / f'{stem}.ogg')], input=(x * louder).astype(np.float32).tobytes(), check=True)

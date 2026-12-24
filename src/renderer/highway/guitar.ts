@@ -1,5 +1,6 @@
 import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
 import { NOTE_HELD, NOTE_HIT, NOTE_MISSED, type Chart, type Track } from '../../shared/types'
+import { LANE_COLORS, OPEN_COLOR } from '../ui/lanes'
 import { Batch } from './batch'
 import { createBoard } from './board'
 import type { Highway } from './index'
@@ -11,7 +12,7 @@ const OPEN = 5 // Leersaite: zählt hier als sechste Form, quer über alle Spure
 const OPEN_LANES = [OPEN]
 const FLASH_MS = 180
 
-const COLORS = [0x12f06a, 0xff2347, 0xffe11f, 0x2a8cff, 0xff7a10, 0xb93dff].map((hex) => new Color(hex))
+const COLORS = [...LANE_COLORS, OPEN_COLOR].map((hex) => new Color(hex))
 const WHITE = new Color(0xffffff)
 const TAP_BODY = new Color(0xe9e2ff)
 const STAR_COLOR = new Color(0x9ff6ff)

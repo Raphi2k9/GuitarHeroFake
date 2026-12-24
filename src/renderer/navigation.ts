@@ -1,4 +1,5 @@
 import type { Difficulty, GameResult, Instrument } from '../shared/types'
+import type { MatchResults } from './match'
 
 export interface SongChoice { songId: string; instrument: Instrument; difficulty: Difficulty }
 
@@ -6,14 +7,16 @@ export interface SongChoice { songId: string; instrument: Instrument; difficulty
 export interface Routes {
   title: undefined
   songs: undefined
-  /** startAtPerfMs: Online beginnt das Lied zu dieser performance.now()-Zeit. */
-  game: SongChoice & { startAtPerfMs?: number }
+  game: SongChoice
   results: SongChoice & { result: GameResult }
   settings: undefined
   calibration: undefined
   practice: undefined
   online: undefined
   lobby: undefined
+  match: SongChoice
+  /** own: null, wenn der Server die Runde ohne diesen PC beendet hat. */
+  matchResults: SongChoice & { results: MatchResults; own: GameResult | null }
 }
 export type ScreenName = keyof Routes
 export type Navigate = <K extends ScreenName>(

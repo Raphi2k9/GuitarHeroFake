@@ -100,6 +100,10 @@ export function Settings({ navigate }: ScreenProps<'settings'>) {
             </Panel>
             <Panel title={t('settings.play')}>
               <Slider label={t('settings.noteSpeed')} value={settings.noteSpeed} min={1} max={10} onChange={(noteSpeed) => save({ noteSpeed })} />
+              <Select
+                label={t('settings.reduceEffects')} value={settings.reduceEffects} onChange={(reduceEffects) => save({ reduceEffects })}
+                options={(['auto', 'on', 'off'] as const).map((value) => ({ value, label: t(`settings.reduce_${value}`) }))}
+              />
               <p className="muted">{t('settings.calibrateHelp')}</p>
               <Button onClick={() => navigate('calibration')}>{t('settings.calibrate')}</Button>
             </Panel>

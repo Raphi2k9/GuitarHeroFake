@@ -2,7 +2,7 @@ import { Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
 import { NOTE_HIT, NOTE_MISSED, type Chart, type Track } from '../../shared/types'
 import { LANE_COLORS } from '../ui/lanes'
 import { Batch } from './batch'
-import { createBoard } from './board'
+import { createBoard, type BoardOptions } from './board'
 import { Flash } from './flash'
 import type { Highway } from './index'
 import { AHEAD, BEHIND, firstAt, laneX, unitsPerMs, zAt } from './layout'
@@ -20,10 +20,11 @@ export function padDip(ageMs: number): number {
   return ageMs < 0 || ageMs > 400 ? 0 : -0.12 * Math.exp(-ageMs / 80) * Math.cos(ageMs / 35)
 }
 
-export function createDrumHighway(canvas: HTMLCanvasElement, track: Track, chart: Chart, noteSpeed: number): Highway {
+export function createDrumHighway(canvas: HTMLCanvasElement, track: Track, chart: Chart, options: BoardOptions): Highway {
   const { notes } = track
+  const { noteSpeed } = options
   const style = STYLES.drums
-  const board = createBoard(canvas, chart.beats, style, noteSpeed)
+  const board = createBoard(canvas, chart.beats, style, options)
   const { scene } = board
   const collarColor = new Color(style.collar)
 
@@ -67,12 +68,13 @@ export function createDrumHighway(canvas: HTMLCanvasElement, track: Track, chart
   const wasHeld = COLORS.map(() => false)
 
   return {
-    render({ timeMs, held, noteStates, events }) {
+    render({ timeMs, held, noteStates, state, events }) {
       for (const event of events) {
         if (event.type !== 'hit') continue
         const lane = notes[event.noteIndex]!.lanes[0]!
         flashes[lane]!.hit(event.timeMs)
         struckMs[lane] = event.timeMs
+        if (lane !== KICK) board.spark(laneX(lane - 1, PADS), COLORS[lane]!, event.timeMs)
       }
       for (let lane = 0; lane < COLORS.length; lane++) {
         if (held[lane] && !wasHeld[lane]) struckMs[lane] = timeMs
@@ -109,7 +111,7 @@ export function createDrumHighway(canvas: HTMLCanvasElement, track: Track, chart
         skin.material.color.copy(color).multiplyScalar(held[index + 1] ? 0.8 : 0.1)
       }
       for (const flash of flashes) flash.update(timeMs)
-      board.render(timeMs)
+      board.render({ timeMs, state })
     },
     resize: board.resize,
     dispose: board.dispose,

@@ -31,11 +31,13 @@ export const STYLES: Record<Instrument, BoardStyle> = {
   // Dunkle Trommelfelle, Ränder wie Chrom
   drums: {
     laneCount: 4, floor: [0x101420, 0x141a29], lane: 0x101420, edge: 0x3d4a68, measure: 0x8fa3cc, beat: 0x35415e,
-    rails: [0xe4ebf7, 0xe4ebf7], collar: 0xdfe6f2,
+    rails: [0xa3aec4, 0xa3aec4], collar: 0xb4bed2,
   },
 }
 
 export const WHITE = new Color(0xffffff)
 export const STAR_COLOR = new Color(0x9ff6ff)
+/** Star Power */
+export const STAR_BLUE = new Color(0x18a8ff)
 export const MISSED = new Color(0x2b2440)
 export const MISSED_DARK = new Color(0x1f1933)

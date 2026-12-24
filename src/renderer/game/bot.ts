@@ -25,6 +25,7 @@ export function createBot({ notes, instrument }: Track, keys: Settings['keys']):
       releaseMs = Infinity
     }
     lastMs = timeMs
+    if (state.starPower >= 0.5 && !state.starPowerActive) tap('starPower')
     if (timeMs >= releaseMs) { setGrip([]); releaseMs = Infinity }
     for (let first = true; next < notes.length && notes[next]!.timeMs <= timeMs; next++, first = false) {
       const { lanes, kind, timeMs: startMs, durationMs } = notes[next]!

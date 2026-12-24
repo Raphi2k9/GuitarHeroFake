@@ -2,7 +2,7 @@ import { Color, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three'
 import { NOTE_HELD, NOTE_HIT, NOTE_MISSED, type Chart, type Track } from '../../shared/types'
 import { LANE_COLORS, OPEN_COLOR } from '../ui/lanes'
 import { Batch } from './batch'
-import { createBoard } from './board'
+import { createBoard, type BoardOptions } from './board'
 import { Flash } from './flash'
 import type { Highway } from './index'
 import { AHEAD, BEHIND, firstAt, laneX, unitsPerMs, zAt } from './layout'
@@ -17,12 +17,13 @@ const COLORS = [...LANE_COLORS, OPEN_COLOR].map((hex) => new Color(hex))
 const TAP_BODY = new Color(0xe9e2ff)
 
 export function createGuitarHighway(
-  canvas: HTMLCanvasElement, track: Track, chart: Chart, noteSpeed: number,
+  canvas: HTMLCanvasElement, track: Track, chart: Chart, options: BoardOptions,
 ): Highway {
   const { notes } = track
+  const { noteSpeed } = options
   const style = STYLES[track.instrument]
   const collarColor = new Color(style.collar)
-  const board = createBoard(canvas, chart.beats, style, noteSpeed)
+  const board = createBoard(canvas, chart.beats, style, options)
   const { scene } = board
   const longestMs = notes.reduce((longest, note) => Math.max(longest, note.durationMs), 0)
 
@@ -70,12 +71,15 @@ export function createGuitarHighway(
   for (const { mesh } of flashes) scene.add(mesh)
 
   return {
-    render({ timeMs, held, noteStates, events }) {
+    render({ timeMs, held, noteStates, state, events }) {
       for (const flash of flashes) flash.sustained = false
       for (const event of events) {
         if (event.type !== 'hit') continue
         const { lanes } = notes[event.noteIndex]!
-        for (const form of lanes.length ? lanes : OPEN_LANES) flashes[form]!.hit(event.timeMs)
+        for (const form of lanes.length ? lanes : OPEN_LANES) {
+          flashes[form]!.hit(event.timeMs)
+          board.spark(forms[form]!.x, COLORS[form]!, event.timeMs)
+        }
       }
 
       for (const { body, collar, core, tail } of forms) {
@@ -90,20 +94,20 @@ export function createGuitarHighway(
       for (let i = firstAt(notes, timeMs - behindMs - longestMs); i < notes.length; i++) {
         const note = notes[i]!
         if (note.timeMs > timeMs + AHEAD / perMs) break
-        const state = noteStates[i]
-        if (state === NOTE_HIT || note.timeMs + note.durationMs < timeMs - behindMs) continue
-        const missed = state === NOTE_MISSED
+        const noteState = noteStates[i]
+        if (noteState === NOTE_HIT || note.timeMs + note.durationMs < timeMs - behindMs) continue
+        const missed = noteState === NOTE_MISSED
         const z = zAt(note.timeMs, timeMs, noteSpeed)
-        const near = Math.min(state === NOTE_HELD ? 0 : z, BEHIND)
+        const near = Math.min(noteState === NOTE_HELD ? 0 : z, BEHIND)
         const far = Math.max(zAt(note.timeMs + note.durationMs, timeMs, noteSpeed), -AHEAD)
         const lanes = note.lanes.length ? note.lanes : OPEN_LANES
         for (const lane of lanes) {
           const form = forms[lane]!
           if (note.durationMs > 0 && near > far) {
-            const width = form.tailWidth * (state === NOTE_HELD ? 1.5 : 1)
+            const width = form.tailWidth * (noteState === NOTE_HELD ? 1.5 : 1)
             form.tail.add(form.x, 0.01, (near + far) / 2, width, 1, near - far, missed ? MISSED_DARK : form.color)
           }
-          if (state === NOTE_HELD) {
+          if (noteState === NOTE_HELD) {
             flashes[lane]!.sustained = true
             continue
           }
@@ -128,7 +132,7 @@ export function createGuitarHighway(
         key.light.color.copy(key.color).multiplyScalar(held[lane] ? 1 : 0.12)
       }
       for (const flash of flashes) flash.update(timeMs)
-      board.render(timeMs)
+      board.render({ timeMs, state })
     },
     resize: board.resize,
     dispose: board.dispose,

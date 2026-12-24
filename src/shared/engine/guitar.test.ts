@@ -291,20 +291,12 @@ function run(track: Track, inputs: GameInput[], hz: number, endMs: number) {
   return { result: engine.result(), events, everySecond, noteStates: states(engine) }
 }
 
-test.each(DIFFICULTIES)('perfekter Bot auf dem Testlied (%s): 100 %% und Full Combo', (difficulty) => {
+test.each(DIFFICULTIES)('perfekter Bot auf dem Testlied (%s): alles getroffen, Full Combo und 5 Sterne', (difficulty) => {
   const track = testSongTrack(difficulty)
-  const { result } = run(track, perfectBot(track.notes), 60, 31000)
-  // Mehr als 4 Sterne gibt das Testlied nicht her: 49 Noten reichen mit Multiplikator nur für 2,80× der Grundpunkte.
+  const { result } = run(track, perfectBot(track.notes), 60, 41000)
   expect(result).toEqual({
-    score: 9563, stars: 4, hits: 49, misses: 0, maxCombo: 49, accuracy: 1, fullCombo: true,
+    score: 14613, stars: 5, hits: 66, misses: 0, maxCombo: 66, accuracy: 1, fullCombo: true,
   })
-})
-
-test('perfekter Bot erreicht 5 Sterne, wenn das Testlied zweimal hintereinander läuft', () => {
-  const { notes } = testSongTrack('expert')
-  const track = trackOf([...notes, ...notes.map((n) => ({ ...n, timeMs: n.timeMs + 30000 }))])
-  const { result } = run(track, perfectBot(track.notes), 60, 61000)
-  expect(result).toMatchObject({ stars: 5, accuracy: 1, fullCombo: true })
 })
 
 /** Dichter Track und ein ungenauer Spieler. Fester Startwert, damit der Test immer gleich läuft. */

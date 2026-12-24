@@ -21,6 +21,7 @@ const music = (...path: string[]) => join(root, 'music', 'GuitarHeroFake', ...pa
 
 beforeEach(() => {
   root = electron.root = mkdtempSync(join(tmpdir(), 'lieder-'))
+  electron.chosen = []
   mkdirSync(join(root, 'userData'))
   mkdirSync(join(root, 'songs'))
   vi.stubGlobal('process', Object.assign(Object.create(process), { resourcesPath: root }))
@@ -39,6 +40,12 @@ async function start() {
   const songs = await import('./songs')
   songs.registerSongProtocol()
   return songs
+}
+/** Wie im Spiel: im Dialog wählen, dann speichern. */
+async function useSongsDir(songsDir: string): Promise<void> {
+  electron.chosen = [songsDir]
+  await (await import('./songs')).chooseSongsFolder()
+  await (await import('./settings')).saveSettings({ ...DEFAULT_SETTINGS, songsDir })
 }
 const status = async (url: string) => (await electron.handler({ url, headers: new Headers() } as Request)).status
 
@@ -151,11 +158,10 @@ test('Neu einlesen findet neue, geänderte und gelöschte Lieder', async () => {
 test('anderer Songordner in den Einstellungen gilt sofort, fehlender Ordner ist kein Fehler', async () => {
   addSong(join(root, 'Anderswo', 'Lied'), 'Anderswo')
   const { listSongs } = await start()
-  const { saveSettings } = await import('./settings')
   expect(await listSongs()).toEqual([])
-  await saveSettings({ ...DEFAULT_SETTINGS, songsDir: join(root, 'Anderswo') })
+  await useSongsDir(join(root, 'Anderswo'))
   expect(await listSongs()).toHaveLength(1)
-  await saveSettings({ ...DEFAULT_SETTINGS, songsDir: join(root, 'abgesteckt') })
+  await useSongsDir(join(root, 'abgesteckt'))
   expect(await listSongs()).toEqual([])
   expect(warnings).toEqual([expect.stringMatching(/Ordner nicht lesbar: .*abgesteckt/)])
 })
@@ -168,9 +174,8 @@ test('Songordner öffnen und auswählen', async () => {
   electron.chosen = [root]
   expect(await chooseSongsFolder()).toBe(root)
 
-  const { saveSettings } = await import('./settings')
   writeFileSync(join(root, 'programm.exe'), '')
-  await saveSettings({ ...DEFAULT_SETTINGS, songsDir: join(root, 'programm.exe') })
+  await useSongsDir(join(root, 'programm.exe'))
   await expect(openSongsFolder()).rejects.toThrow('Kein Ordner')
   expect(electron.opened).toHaveLength(1)
 })

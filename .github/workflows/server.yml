@@ -1,0 +1,56 @@
+name: Server-Image
+on:
+  push:
+    branches: [main]
+    tags: ['v*'] # für Tags gilt der Pfadfilter nicht
+    paths: &paths
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - package.json
+      - package-lock.json
+      - src/server/**
+      - src/shared/**
+      - .github/workflows/server.yml
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build --wait --wait-timeout 60
+      - name: Erreichbar, nicht als Root, unter 200 MB, beendet sich sauber
+        run: |
+          curl -fsS http://localhost/health
+          test "$(docker compose exec -T server id -u)" != 0
+          # Im Container messen: Je nach Docker-Version zählt "docker images" den gepackten Download noch dazu.
+          size=$(docker compose exec -T server du -sxm / 2>/dev/null | cut -f1)
+          echo "Größe: $size MB"
+          test "$size" -lt 200
+          container=$(docker compose ps -q server)
+          docker compose stop server
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$container")" = 0
+      - if: failure()
+        run: docker compose logs
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-server"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
+          docker push --all-tags "$image"

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { SongMeta } from '../../shared/types'
+import type { HighScore, SongMeta } from '../../shared/types'
 import { getLanguage, t } from '../i18n'
 import type { ScreenProps } from '../navigation'
+import { sameList } from '../results/record'
 import { lastChoice, resolveLoadout, sortSongs, type Loadout } from '../songs/library'
 import { LoadoutPicker } from '../songs/LoadoutPicker'
 import { Cover, SongPicker } from '../songs/SongPicker'
 import { Button } from '../ui/Button'
 import { messageOf } from '../ui/errors'
 import { Panel } from '../ui/Panel'
+import { Stars } from '../ui/Stars'
 import { showToast } from '../ui/Toast'
 
 const showError = (error: unknown) => showToast(`${t('songs.failed')} ${messageOf(error)}`, 'error')
@@ -15,6 +17,7 @@ const showError = (error: unknown) => showToast(`${t('songs.failed')} ${messageO
 export function Songs({ navigate }: ScreenProps<'songs'>) {
   const [songs, setSongs] = useState<SongMeta[] | null>(null)
   const [songId, setSongId] = useState(lastChoice.songId)
+  const [scores, setScores] = useState<HighScore[]>([])
   const [wanted, setWanted] = useState<Loadout>(lastChoice)
 
   useEffect(() => {
@@ -35,6 +38,9 @@ export function Songs({ navigate }: ScreenProps<'songs'>) {
   // Das gemerkte Lied kann inzwischen fehlen.
   const song = songs && (songs.find(({ id }) => id === songId) ?? sortSongs(songs, lastChoice.sort, getLanguage())[0])
   const loadout = song && resolveLoadout(song, wanted)
+  const shownId = song?.id
+  const best = shownId && loadout && scores.find((score) => score.songId === shownId && sameList({ songId: shownId, ...loadout })(score))
+  useEffect(() => { if (shownId) window.api.getScores(shownId).then(setScores, showError) }, [shownId])
 
   const select = ({ id }: SongMeta) => { lastChoice.songId = id; setSongId(id) }
   const choose = (next: Loadout) => { Object.assign(lastChoice, next); setWanted(next) }
@@ -69,6 +75,9 @@ export function Songs({ navigate }: ScreenProps<'songs'>) {
               {song.charter && <p className="muted">{t('songs.charter')} {song.charter}</p>}
             </div>
             <LoadoutPicker song={song} value={loadout} onChange={choose} />
+            {best && (
+              <p>{t('results.best')}: <b>{best.score.toLocaleString(getLanguage())}</b> <Stars count={best.stars} /></p>
+            )}
             <Button primary onClick={() => play(song)}>{t('songs.play')}</Button>
           </Panel>
         </>

@@ -8,7 +8,7 @@ import type { ClientMessage, ErrorCode, GameMode, RoomState, ServerMessage } fro
 import type { GameResult } from '../shared/types.ts'
 import { cleanText, createRooms, MAX_ROOMS } from './rooms.ts'
 import type { Player } from './rooms.ts'
-import { MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
+import { MAX_CONNECTIONS_PER_ADDRESS, MAX_FAILED_JOINS, MAX_MESSAGES_PER_SECOND, networkOf, startServer } from './server.ts'
 import type { GameServer, ServerOptions } from './server.ts'
 
 const song = { songId: 'abc123', title: 'Metronom', artist: 'Test', durationMs: 1000 }
@@ -420,6 +420,19 @@ test('Raumcodes lassen sich nicht durchprobieren, auch nicht mit neuer Verbindun
   const friend = await join(port, 'Freund', from('203.0.113.2'))
   friend.send({ type: 'joinRoom', code })
   expect((await friend.next('room')).players).toHaveLength(2)
+})
+
+test('höchstens 50 Verbindungen pro Adresse, geschlossene zählen nicht mehr', async () => {
+  const port = await serve({ trustProxy: true })
+  const from = (address: string) => ({ headers: { 'X-Forwarded-For': address } })
+  const crowd = await Promise.all(Array.from({ length: MAX_CONNECTIONS_PER_ADDRESS }, () => open(port, from('203.0.113.1'))))
+  await expect(open(port, from('203.0.113.1'))).rejects.toThrow('429')
+  await join(port, 'Freund', from('203.0.113.2'))
+
+  crowd[0]!.socket.close()
+  await crowd[0]!.closed
+  await expect.poll(() => open(port, from('203.0.113.1')).then(() => true, () => false)).toBe(true)
+  await expect(open(port, from('203.0.113.1'))).rejects.toThrow('429')
 })
 
 test('IPv6-Adressen zählen pro /64-Netz', () => {

@@ -1,0 +1,95 @@
+# Baut die Installer. Bei einem Tag v* landen sie in einem Release-Entwurf, veröffentlichen macht ein Mensch.
+# Bei Änderungen am Verpacken läuft alles außer dem Entwurf auch im Pull Request.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: [electron-builder.yml, 'build/**', package.json, package-lock.json, scripts/smoke-packaged.mjs, .github/workflows/release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag passt zur Version, Lieder sind da
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          test -d songs
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+      - name: Gepacktes Spiel starten (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a node scripts/smoke-packaged.mjs dist/*.AppImage
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract '*.desktop' > /dev/null)
+          grep '^Exec=' "$RUNNER_TEMP"/squashfs-root/*.desktop
+          ! grep -e --no-sandbox "$RUNNER_TEMP"/squashfs-root/*.desktop
+      - name: Installieren, starten, aktualisieren, neu installieren (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/smoke-packaged.mjs dist/win-unpacked/GuitarHeroFake.exe
+          $setup = (Get-Item dist/GuitarHeroFake-Setup-*.exe).FullName
+          function Install {
+            $code = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
+            if ($code -ne 0) { throw "Installer endet mit Code $code" }
+          }
+          function Find-App([string]$name) {
+            Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter $name | Select-Object -First 1 -ExpandProperty FullName
+          }
+          Install
+          node scripts/smoke-packaged.mjs (Find-App 'GuitarHeroFake.exe') --kept
+          Install
+          node scripts/smoke-packaged.mjs (Find-App 'GuitarHeroFake.exe') --kept
+          Start-Process (Find-App 'Uninstall GuitarHeroFake.exe') -ArgumentList '/S' -Wait
+          for ($i = 0; (Find-App 'GuitarHeroFake.exe') -and $i -lt 30; $i++) { Start-Sleep 1 }
+          if (Find-App 'GuitarHeroFake.exe') { throw 'Deinstallieren hat nicht geklappt' }
+          Install
+          node scripts/smoke-packaged.mjs (Find-App 'GuitarHeroFake.exe') --kept
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+  draft:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "GuitarHeroFake $GITHUB_REF_NAME" --notes-file build/release-notes.md dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}

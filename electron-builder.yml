@@ -1,0 +1,40 @@
+appId: io.github.raphi2k9.guitarherofake
+productName: GuitarHeroFake
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: songs
+    to: songs
+  # Stecken im gebündelten Code, deshalb legt electron-builder ihre Lizenztexte nicht selbst bei.
+  - from: node_modules/react/LICENSE
+    to: licenses/react.txt
+  - from: node_modules/three/LICENSE
+    to: licenses/three.txt
+publish: null
+toolsets:
+  # Der voreingestellte Starter braucht libfuse2, das vielen Linux-Systemen fehlt.
+  appimage: 1.0.3
+win:
+  target:
+    - { target: nsis, arch: x64 }
+    - { target: portable, arch: x64 }
+nsis:
+  # Installiert für den angemeldeten Nutzer, deshalb ohne Administratorrechte.
+  oneClick: true
+  perMachine: false
+  # Einstellungen und Rekorde bleiben beim Deinstallieren liegen.
+  deleteAppDataOnUninstall: false
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
+linux:
+  target:
+    - { target: AppImage, arch: x64 }
+  category: Game
+  # Ohne diese Zeile startet electron-builder das AppImage mit --no-sandbox.
+  executableArgs: []
+  artifactName: ${productName}-${version}.${ext}

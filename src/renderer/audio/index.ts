@@ -2,8 +2,11 @@ import type { Settings, Stem, StemName } from '../../shared/types'
 import { t } from '../i18n'
 import { songTimeAtContext, sourceStart, trackOutput, type Anchor, type OutputClock } from './clock'
 
+/** Erzeugte Spur mit einem kurzen Klick zu jeder Zeit, läuft über dieselbe Uhr wie Musik. */
+export interface ClickTrack { name: StemName; clicksMs: readonly number[] }
+
 export interface AudioPlayer {
-  load(stems: Stem[]): Promise<void>
+  load(stems: readonly (Stem | ClickTrack)[]): Promise<void>
   /** atPerfMs: geplanter Start als performance.now()-Zeit (Online). */
   play(fromMs?: number, atPerfMs?: number): void
   pause(): void
@@ -93,7 +96,22 @@ export function createAudioPlayer(): AudioPlayer {
     if (last) last.onended = () => { for (const callback of [...endedCallbacks]) callback() }
   }
 
-  async function decode({ url }: Stem): Promise<AudioBuffer> {
+  function renderClicks(clicksMs: readonly number[]): AudioBuffer {
+    const { fromHz, seconds } = EFFECTS.click
+    const { sampleRate } = context
+    const length = Math.round(seconds * sampleRate)
+    const buffer = context.createBuffer(1, Math.ceil(Math.max(...clicksMs) / 1000 * sampleRate) + length, sampleRate)
+    const samples = buffer.getChannelData(0)
+    for (const ms of clicksMs) {
+      const start = Math.round(ms / 1000 * sampleRate)
+      for (let i = 0; i < length; i++) samples[start + i] = 0.5 * (1 - i / length) * Math.sin(2 * Math.PI * fromHz * i / sampleRate)
+    }
+    return buffer
+  }
+
+  async function decode(stem: Stem | ClickTrack): Promise<AudioBuffer> {
+    if ('clicksMs' in stem) return renderClicks(stem.clicksMs)
+    const { url } = stem
     try {
       const response = await fetch(url)
       if (!response.ok) throw new Error(`HTTP ${response.status}`)

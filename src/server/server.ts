@@ -14,6 +14,8 @@ import type { Player, Timing } from './rooms.ts'
 
 export const MAX_MESSAGES_PER_SECOND = 30
 export const MAX_FAILED_JOINS = 10 // pro Adresse und Zeitfenster
+export const MAX_CONNECTIONS_PER_ADDRESS = 50 // sonst könnte einer alle Räume belegen
+const TOO_MANY_REQUESTS = 429      // HTTP-Status, die Verbindung kommt dann gar nicht erst zustande
 const MAX_BUFFERED_BYTES = 256 * 1024
 const POLICY_VIOLATION = 1008      // WebSocket-Schließcode
 
@@ -55,7 +57,13 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
   http.listen(config.port)
   await once(http, 'listening') // wirft, wenn der Port belegt ist
 
-  const sockets = new WebSocketServer({ server: http, maxPayload: MAX_MESSAGE_BYTES })
+  const connections = new Map<string, number>()
+  const sockets = new WebSocketServer({
+    server: http,
+    maxPayload: MAX_MESSAGE_BYTES,
+    verifyClient: ({ req }, done) =>
+      done((connections.get(addressOf(req)) ?? 0) < MAX_CONNECTIONS_PER_ADDRESS, TOO_MANY_REQUESTS),
+  })
   const rooms = createRooms(config)
   const alive = new WeakSet<WebSocket>()
 
@@ -77,6 +85,7 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
 
   sockets.on('connection', (socket, request) => {
     const address = addressOf(request)
+    connections.set(address, (connections.get(address) ?? 0) + 1)
     let player: Player | null = null
     let messages = 0
     let windowStart = 0
@@ -117,7 +126,12 @@ export async function startServer(options: ServerOptions = {}): Promise<GameServ
     alive.add(socket)
     socket.on('pong', () => alive.add(socket))
     socket.on('error', () => {}) // zu große oder kaputte Pakete: ws schließt die Verbindung selbst
-    socket.on('close', () => { if (player) rooms.leave(player) })
+    socket.on('close', () => {
+      const left = connections.get(address)! - 1
+      if (left > 0) connections.set(address, left)
+      else connections.delete(address)
+      if (player) rooms.leave(player)
+    })
     socket.on('message', (data) => {
       if (socket.readyState !== socket.OPEN) return
       const now = performance.now()

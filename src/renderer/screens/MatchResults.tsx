@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getLanguage, t } from '../i18n'
-import { outcome } from '../match'
+import { bandStars, outcome } from '../match'
 import '../match/match.css'
 import type { ScreenProps } from '../navigation'
 import { net, problemText } from '../net'
@@ -38,7 +38,9 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
 
   const number = new Intl.NumberFormat(getLanguage())
   const percent = new Intl.NumberFormat(getLanguage(), { style: 'percent', minimumFractionDigits: 1, roundingMode: 'floor' })
+  const share = new Intl.NumberFormat(getLanguage(), { style: 'percent' })
   const ending = outcome(results, net.playerId)
+  const bandScore = ending ? null : results.teams[0]!.score
   return (
     <main className="screen match-results">
       <header>
@@ -46,10 +48,17 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
         <p className="muted">{title}</p>
       </header>
       <Panel>
+        {bandScore !== null && (
+          <div className="band">
+            <p><span className="muted">{t('match.band')}</span><br /><span className="result-score">{number.format(bandScore)}</span></p>
+            <Stars count={bandStars(results)} />
+          </div>
+        )}
         <table className="high-scores">
           <thead>
             <tr>
               <th>{t('results.name')}</th><th>{t('songs.instrument')}</th><th className="number">{t('results.score')}</th>
+              {bandScore !== null && <th className="number">{t('match.share')}</th>}
               <th>{t('results.stars')}</th><th className="number">{t('results.accuracy')}</th><th className="number">{t('results.maxCombo')}</th>
             </tr>
           </thead>
@@ -62,6 +71,7 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
                 </td>
                 <td>{t(`songs.${instrument}`)}, {t(`songs.${difficulty}`)}</td>
                 <td className="number">{number.format(score)}</td>
+                {bandScore !== null && <td className="number">{share.format(score / (bandScore || 1))}</td>}
                 {result
                   ? (
                     <>
@@ -81,7 +91,7 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
         </div>
       </Panel>
       <nav onKeyDown={(event) => { if (event.repeat && event.key === 'Enter') event.preventDefault() }}>
-        <Button ref={rematch} primary disabled={locked || !connected} onClick={() => navigate('lobby')}>{t('match.rematch')}</Button>
+        <Button ref={rematch} primary disabled={locked || !connected} onClick={() => navigate('lobby')}>{t(ending ? 'match.rematch' : 'results.again')}</Button>
         <Button disabled={locked} onClick={() => navigate('online')}>{t('match.leave')}</Button>
       </nav>
     </main>

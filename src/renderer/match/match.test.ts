@@ -3,7 +3,7 @@ import type { GameMode } from '../../shared/protocol'
 import type { EngineState, GameResult } from '../../shared/types'
 import { startServer, type ServerOptions } from '../../server/server'
 import { createNetClient, type NetClient } from '../net'
-import { createMatch, outcome, standing, type Match, type MatchPlayer, type MatchResults } from './index'
+import { bandStars, createMatch, outcome, standing, type Match, type MatchPlayer, type MatchResults } from './index'
 
 const cleanups: (() => unknown)[] = []
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup() })
@@ -11,7 +11,7 @@ afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) awai
 const song = { songId: 'abc', title: 'Metronom', artist: 'Test', durationMs: 1000 }
 const state = (score: number): EngineState =>
   ({ score, combo: 3, maxCombo: 3, multiplier: 2, hits: 3, misses: 0, starPower: 0.5, starPowerActive: true })
-const result = (score: number): GameResult => ({ score, stars: 3, hits: 3, misses: 0, maxCombo: 3, accuracy: 1, fullCombo: true })
+const result = (score: number, stars = 3): GameResult => ({ score, stars, hits: 3, misses: 0, maxCombo: 3, accuracy: 1, fullCombo: true })
 
 interface Seat { net: NetClient; match: Match; events: { [K in 'onLeave' | 'onLost' | 'onError' | 'onResults']: ReturnType<typeof vi.fn> } }
 
@@ -107,9 +107,37 @@ test('drei in der Band: kein Gegner, alle sehen alle', async () => {
     expect(standing(match.players, match.ownId)).toBeNull()
     expect(events.onLeave).not.toHaveBeenCalled()
   }
-  seats.forEach(({ match }) => match.finish(result(100)))
-  await vi.waitFor(() => expect(seats[2]!.events.onResults).toHaveBeenCalled())
-  expect(outcome(seats[2]!.events.onResults.mock.lastCall![0] as MatchResults, seats[2]!.match.ownId)).toBeNull()
+  seats.forEach(({ match }, i) => match.finish(result((i + 1) * 1000, i + 3)))
+  await vi.waitFor(() => seats.forEach(({ events }) => expect(events.onResults).toHaveBeenCalledOnce()))
+  for (const { match, events } of seats) {
+    const results = events.onResults.mock.lastCall![0] as MatchResults
+    expect(results.teams).toEqual([{ team: 0, score: 6000 }])
+    expect(outcome(results, match.ownId)).toBeNull()
+    expect(bandStars(results)).toBe(4)
+  }
+})
+
+test('steigt ein Bandmitglied aus, zählen seine Punkte weiter, seine Sterne nicht', async () => {
+  const { seats } = await play('band', ['Alex', 'Kim', 'Lee'])
+  const [alex, kim, lee] = seats as [Seat, Seat, Seat]
+  await Promise.all(seats.map(({ match }) => match.loaded()))
+  lee.match.update(state(700))
+  await vi.waitFor(() => expect(player(alex, 'Lee')?.score).toBe(700))
+  lee.net.close()
+  await vi.waitFor(() => expect(player(alex, 'Lee')).toMatchObject({ score: 700, left: true }))
+  alex.match.finish(result(1000, 5))
+  kim.match.finish(result(2000, 4))
+  await vi.waitFor(() => expect(kim.events.onResults).toHaveBeenCalled())
+  const results = kim.events.onResults.mock.lastCall![0] as MatchResults
+  expect(results.teams).toEqual([{ team: 0, score: 3700 }])
+  expect(bandStars(results)).toBe(4) // 4,5 abgerundet
+})
+
+test('Band allein', async () => {
+  const { seats } = await play('band', ['Alex'])
+  await seats[0]!.match.loaded()
+  seats[0]!.match.finish(result(50))
+  await vi.waitFor(() => expect(seats[0]!.events.onResults).toHaveBeenCalledWith(expect.objectContaining({ winner: null, teams: [{ team: 0, score: 50 }] })))
 })
 
 test('Spielstand zählt ganze Teams, ohne Punkte steht es gleich', () => {

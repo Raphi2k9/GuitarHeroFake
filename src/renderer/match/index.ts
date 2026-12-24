@@ -103,6 +103,12 @@ export function standing(players: readonly MatchPlayer[], ownId: string): { lead
   return { lead: ours - theirs, share: ours + theirs > 0 ? ours / (ours + theirs) : 0.5 }
 }
 
+/** Sterne der Band: Durchschnitt aller, die zu Ende gespielt haben, abgerundet. Wer aussteigt, hat keine Sterne. */
+export function bandStars({ players }: MatchResults): number {
+  const stars = players.flatMap(({ result }) => (result ? [result.stars] : []))
+  return stars.length > 0 ? Math.floor(stars.reduce((sum, count) => sum + count, 0) / stars.length) : 0
+}
+
 /** null = kein Gegner (Band) */
 export function outcome({ winner, players }: MatchResults, ownId: string): 'won' | 'lost' | 'draw' | null {
   if (winner === null || winner === 'draw') return winner

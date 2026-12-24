@@ -2,7 +2,7 @@
   position: absolute;
   top: 11rem;
   right: var(--space-5);
-  width: 17rem;
+  width: 20rem;
   pointer-events: none;
 }
 .match-board {
@@ -10,9 +10,10 @@
 
   .match-lead { height: 0.75rem; margin-block: var(--space-1) var(--space-3); background: var(--focus); }
   .match-lead > div { height: 100%; border-right: 0.1875rem solid var(--bg); background: var(--accent); }
+  .match-band { margin-bottom: var(--space-2); font-size: 3.25rem; font-weight: 700; line-height: 1.1; }
   ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); padding-left: var(--space-2); border-left: 0.25rem solid var(--border); }
-  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   span { min-height: 1.3125rem; color: var(--muted); font-size: var(--text-small); }
   li > :nth-child(even) { text-align: right; }
   .star-power { border-color: var(--focus); box-shadow: var(--glow-focus); }
@@ -28,5 +29,7 @@
 .screen.match-results {
   .panel, table { width: 100%; }
   nav { display: flex; gap: var(--space-3); }
+  .band { display: flex; align-items: center; gap: var(--space-4); }
+  .band .stars { font-size: 3rem; line-height: 1; }
   .winner { color: var(--accent); font-weight: 700; }
 }

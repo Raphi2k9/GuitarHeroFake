@@ -1,0 +1,46 @@
+{
+  "name": "guitarherofake",
+  "productName": "GuitarHeroFake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rhythmusspiel für Windows und Linux",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/shared",
+    "test": "vitest run",
+    "test:e2e": "node scripts/not-yet.mjs test:e2e 29",
+    "server": "node src/server/index.ts",
+    "build:server": "node scripts/not-yet.mjs build:server 26",
+    "testsong": "node scripts/make-test-song.mjs",
+    "dist": "node scripts/not-yet.mjs dist 28"
+  },
+  "dependencies": {
+    "scan-chart": "^8.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
+  }
+}

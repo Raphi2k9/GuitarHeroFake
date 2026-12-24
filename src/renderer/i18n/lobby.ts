@@ -15,7 +15,6 @@ export default {
     start: 'Starten', waitForHost: 'Der Host startet das Lied, sobald alle bereit sind.',
     whoMissesSong: 'Das Lied fehlt noch bei:', whoNotReady: 'Noch nicht bereit:',
     loading: 'Lied wird geladen …', playing: 'Die anderen spielen gerade. Gleich geht es hier weiter.',
-    loadError: 'Das Lied konnte nicht geladen werden. Diese Runde läuft ohne dich.',
   },
   en: {
     name: 'Your name', create: 'Create room', join: 'Join', mode: 'Mode', code: 'Room code',
@@ -33,6 +32,5 @@ export default {
     start: 'Start', waitForHost: 'The host starts the song once everyone is ready.',
     whoMissesSong: 'Still missing the song:', whoNotReady: 'Not ready yet:',
     loading: 'Loading song …', playing: 'The others are playing right now. It continues here in a moment.',
-    loadError: 'The song could not be loaded. This round continues without you.',
   },
 }

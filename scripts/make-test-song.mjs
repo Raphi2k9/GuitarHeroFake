@@ -1,9 +1,9 @@
-// Erzeugt ein Testlied: 30 s, 120 BPM, Klick auf jedem Schlag, Noten genau auf den Klicks.
+// Erzeugt ein Testlied: 40 s, 120 BPM, Klick auf jedem Schlag, Noten genau auf den Klicks.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const SECONDS = 30
+const SECONDS = 40
 const BEAT_MS = 500
 const TICKS = 192 // pro Schlag
 const RATE = 44100

@@ -1,4 +1,5 @@
 import type { Difficulty, GameResult, Instrument } from '../shared/types'
+import type { GameMode } from '../shared/protocol'
 import type { MatchResults } from './match'
 
 export interface SongChoice { songId: string; instrument: Instrument; difficulty: Difficulty }
@@ -16,7 +17,7 @@ export interface Routes {
   lobby: undefined
   match: SongChoice
   /** own: null, wenn der Server die Runde ohne diesen PC beendet hat. */
-  matchResults: SongChoice & { results: MatchResults; own: GameResult | null }
+  matchResults: SongChoice & { mode: GameMode; results: MatchResults; own: GameResult | null }
 }
 export type ScreenName = keyof Routes
 export type Navigate = <K extends ScreenName>(

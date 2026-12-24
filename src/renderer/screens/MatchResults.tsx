@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getLanguage, t } from '../i18n'
-import { bandStars, outcome } from '../match'
+import { bandStars, bestPlayers, outcome } from '../match'
 import '../match/match.css'
 import type { ScreenProps } from '../navigation'
 import { net, problemText } from '../net'
@@ -20,7 +20,7 @@ const subscribe = (changed: () => void) => net.onStatus((_status, problem) => {
 })
 
 export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) {
-  const { results, own, ...choice } = params
+  const { mode, results, own, ...choice } = params
   const connected = useSyncExternalStore(subscribe, () => net.status === 'connected')
   const [record, setRecord] = useState<Record | null>(null)
   const [title, setTitle] = useState('')
@@ -40,6 +40,8 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
   const percent = new Intl.NumberFormat(getLanguage(), { style: 'percent', minimumFractionDigits: 1, roundingMode: 'floor' })
   const share = new Intl.NumberFormat(getLanguage(), { style: 'percent' })
   const ending = outcome(results, net.playerId)
+  const teams = mode === 'teams'
+  const best = teams ? bestPlayers(results) : []
   const bandScore = ending ? null : results.teams[0]!.score
   return (
     <main className="screen match-results">
@@ -54,21 +56,33 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
             <Stars count={bandStars(results)} />
           </div>
         )}
+        {teams && (
+          <div className="teams">
+            {results.teams.map(({ team, score }) => (
+              <p key={team}>
+                <b className={`team${team}`}>{t(`lobby.team${team}`)}</b>
+                {team === results.winner && <span className="winner"> {t('match.winner')}</span>}<br />
+                <span className="result-score">{number.format(score)}</span>
+              </p>
+            ))}
+          </div>
+        )}
         <table className="high-scores">
           <thead>
             <tr>
-              <th>{t('results.name')}</th><th>{t('songs.instrument')}</th><th className="number">{t('results.score')}</th>
+              <th>{t('results.name')}</th>{teams && <th>{t('lobby.team')}</th>}<th>{t('songs.instrument')}</th><th className="number">{t('results.score')}</th>
               {bandScore !== null && <th className="number">{t('match.share')}</th>}
               <th>{t('results.stars')}</th><th className="number">{t('results.accuracy')}</th><th className="number">{t('results.maxCombo')}</th>
             </tr>
           </thead>
           <tbody>
-            {results.players.toSorted((a, b) => b.score - a.score).map(({ id, name, instrument, difficulty, team, score, result }) => (
+            {results.players.toSorted((a, b) => (teams ? a.team - b.team : 0) || b.score - a.score).map(({ id, name, instrument, difficulty, team, score, result }) => (
               <tr key={id} className={id === net.playerId ? 'own' : ''}>
                 <td>
                   {name}{id === net.playerId && ` (${t('match.you')})`}
-                  {team === results.winner && <span className="winner"> {t('match.winner')}</span>}
+                  {!teams && team === results.winner && <span className="winner"> {t('match.winner')}</span>}
                 </td>
+                {teams && <td><span className={`team${team}`}>{t(`lobby.team${team}`)}</span></td>}
                 <td>{t(`songs.${instrument}`)}, {t(`songs.${difficulty}`)}</td>
                 <td className="number">{number.format(score)}</td>
                 {bandScore !== null && <td className="number">{share.format(score / (bandScore || 1))}</td>}
@@ -85,6 +99,9 @@ export function MatchResults({ params, navigate }: ScreenProps<'matchResults'>) 
             ))}
           </tbody>
         </table>
+        {best.length > 0 && (
+          <p>{t('match.best')} <b>{best.map(({ name, score }) => `${name} (${number.format(score)})`).join(', ')}</b></p>
+        )}
         <div className="badges" role="status">
           {record?.isNew && <span>{t('results.newRecord')}</span>}
           {own?.fullCombo && <span>{t('results.fullCombo')}</span>}

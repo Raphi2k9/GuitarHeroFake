@@ -1,3 +1,6 @@
+/* Farbe nie allein, der Teamname steht immer daneben. */
+.team0 { color: var(--accent); }
+.team1 { color: var(--focus); }
 .match-board, .match-offline {
   position: absolute;
   top: 11rem;
@@ -16,8 +19,13 @@
   li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   span { min-height: 1.3125rem; color: var(--muted); font-size: var(--text-small); }
   li > :nth-child(even) { text-align: right; }
+  .match-teams { display: flex; justify-content: space-between; font-weight: 700; line-height: 1.2; }
+  .match-teams b { display: block; font-size: var(--text-large); }
+  .match-teams > :last-child { text-align: right; }
   .star-power { border-color: var(--focus); box-shadow: var(--glow-focus); }
   .star-power span:first-of-type { color: var(--focus); }
+  .teammate:has(+ .opponent) { margin-bottom: var(--space-2); }
+  .opponent + .opponent { margin-top: calc(-1 * var(--space-2)); }
 }
 .match-waiting {
   position: absolute;
@@ -30,6 +38,8 @@
   .panel, table { width: 100%; }
   nav { display: flex; gap: var(--space-3); }
   .band { display: flex; align-items: center; gap: var(--space-4); }
+  .teams { display: flex; gap: var(--space-5); }
+  .teams .result-score { font-size: 2.75rem; }
   .band .stars { font-size: 3rem; line-height: 1; }
   .winner { color: var(--accent); font-weight: 700; }
 }

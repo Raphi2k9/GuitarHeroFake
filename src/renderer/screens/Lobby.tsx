@@ -32,23 +32,11 @@ export function Lobby({ navigate }: ScreenProps<'lobby'>) {
   useEffect(() => {
     if (!net.room) navigate('online')
     window.api.listSongs().then(setSongs, (error: unknown) => { showError(error); setSongs([]) })
-    /** Lied und eigene Auswahl zu Beginn der Runde. */
-    const choice = () => {
-      const { instrument, difficulty } = net.room!.players.find(({ id }) => id === net.playerId)!
-      return { songId: net.room!.song!.songId, instrument, difficulty }
-    }
-    const load = async () => {
-      const { songId, instrument, difficulty } = choice()
-      const { tracks } = await window.api.loadChart(songId)
-      if (!tracks.some((track) => track.instrument === instrument && track.difficulty === difficulty)) throw new Error(t('game.noTrack'))
-      net.send({ type: 'loaded' })
-    }
     const stops = [
       net.on('load', () => {
-        setChoosing(false)
-        load().catch((error: unknown) => showToast(`${t('lobby.loadError')} ${messageOf(error)}`, 'error'))
+        const { instrument, difficulty } = net.room!.players.find(({ id }) => id === net.playerId)!
+        navigate('match', { songId: net.room!.song!.songId, instrument, difficulty })
       }),
-      net.on('startAt', ({ serverMs }) => navigate('game', { ...choice(), startAtPerfMs: net.serverToPerf(serverMs) })),
       net.on('error', ({ code }) => showToast(problemText(code), 'error')),
       net.onStatus((_status, problem) => {
         if (!problem) return

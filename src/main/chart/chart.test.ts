@@ -176,11 +176,12 @@ test('Testlied: alle Instrumente und Schwierigkeiten, Dauer und Schläge', () =>
   const dir = mkdtempSync(join(tmpdir(), 'testlied-'))
   try {
     makeTestSong(dir)
+    const durationMs = Number(/song_length = (\d+)/.exec(readFileSync(join(dir, 'song.ini'), 'utf8'))![1])
     const chart = toChart(readdirSync(dir).map((fileName) => ({ fileName, data: readFileSync(join(dir, fileName)) })), 'abc')
-    expect(chart).toMatchObject({ songId: 'abc', durationMs: 30_000 })
+    expect(chart).toMatchObject({ songId: 'abc', durationMs })
     expect(chart.tracks).toHaveLength(12)
     expect(chart.sections).toHaveLength(4)
-    expect(chart.beats).toHaveLength(61)
+    expect(chart.beats).toHaveLength(durationMs / 500 + 1) // 120 BPM, der letzte Schlag liegt genau auf dem Ende
     expect(chart.tracks.every((t) => t.notes.every((note) => note.timeMs % 500 === 0))).toBe(true)
   } finally {
     rmSync(dir, { recursive: true })

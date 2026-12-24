@@ -17,7 +17,7 @@
     "server": "node src/server/index.ts",
     "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node22 --outfile=dist/server.cjs",
     "testsong": "node scripts/make-test-song.mjs",
-    "dist": "node scripts/not-yet.mjs dist 28"
+    "dist": "electron-vite build && electron-builder --publish never"
   },
   "dependencies": {
     "scan-chart": "^8.0.3",

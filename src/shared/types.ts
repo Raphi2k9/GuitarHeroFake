@@ -79,6 +79,7 @@ export interface Settings {
   serverUrl: string
   songsDir: string        // leer = Standardordner
   noteSpeed: number       // 1–10
+  reduceEffects: 'auto' | 'on' | 'off'   // auto = wie im Betriebssystem eingestellt
   audioOffsetMs: number; videoOffsetMs: number
   volume: { master: number; music: number; effects: number } // 0–1
   keys: Record<InputAction, string[]>   // KeyboardEvent.code
@@ -101,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   serverUrl: '',
   songsDir: '',
   noteSpeed: 5,
+  reduceEffects: 'auto',
   audioOffsetMs: 0,
   videoOffsetMs: 0,
   volume: { master: 0.8, music: 1, effects: 0.7 },

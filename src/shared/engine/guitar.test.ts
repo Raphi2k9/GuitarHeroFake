@@ -324,7 +324,3 @@ test('gleiches Ergebnis bei 30, 60 und 144 Hz', () => {
   for (const hz of [30, 144]) expect(run(track, inputs, hz, 62000)).toEqual(reference)
   expect(run(track, inputs, 0.001, 62000).events).toEqual(reference.events)
 })
-
-test('Schlagzeug kommt erst mit #11', () => {
-  expect(() => createEngine({ ...trackOf([]), instrument: 'drums' }, chart)).toThrow('#11')
-})

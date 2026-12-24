@@ -9,6 +9,7 @@ Rhythmusspiel als Electron-App (Windows + Linux). Plan, Entscheidungen und Reihe
 | `npm run typecheck && npm test && npm run build` | muss vor jedem PR grün sein |
 | `npm run testsong` | Testlied nach `test-songs/metronom/` schreiben |
 | `RENDERER_VITE_BOT=1 npm run dev` | Bot spielt jedes Lied fehlerfrei über echte Tastaturereignisse, geht auch mit `build` |
+| `npm run dist` | Installer nach `dist/` bauen, `scripts/smoke-packaged.mjs` startet das Ergebnis zur Probe |
 
 ## Aufbau
 - `src/main/`: Electron-Hauptprozess (Dateien, Einstellungen, Rekorde). `ipc.ts` verbindet ihn mit `window.api`.

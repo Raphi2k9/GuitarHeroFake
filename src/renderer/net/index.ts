@@ -1,6 +1,6 @@
 // Verbindung zum Multiplayer-Server.
 import { PROTOCOL_VERSION, serverMessageSchema } from '../../shared/protocol'
-import type { ClientMessage, ErrorCode, ServerMessage } from '../../shared/protocol'
+import type { ClientMessage, ErrorCode, RoomState, ServerMessage } from '../../shared/protocol'
 import { t } from '../i18n'
 import { createServerClock, PINGS_PER_SYNC } from './clock'
 
@@ -23,6 +23,8 @@ export interface NetClient {
   readonly status: NetStatus
   /** Eigene Id im Raum, leer vor der ersten Verbindung. */
   readonly playerId: string
+  /** Letzter Stand des Raums, in dem man gerade ist. */
+  readonly room: RoomState | null
   /** Fertig, sobald der Server uns kennt. Scheitert mit NetError. Eine bestehende Verbindung wird ersetzt. */
   connect(url: string, name: string): Promise<void>
   /** `score` darf in jedem Bild kommen, gesendet wird höchstens 5× pro Sekunde. Ohne Verbindung passiert nichts. */
@@ -62,6 +64,7 @@ export function createNetClient(options: Partial<typeof DEFAULTS> = {}): NetClie
   const statusListeners = new Set<(status: NetStatus, problem: NetProblem | null) => void>()
   let status: NetStatus = 'disconnected'
   let playerId = ''
+  let room: RoomState | null = null
   let clock = createServerClock()
   let disconnect: (problem: NetProblem | null) => void = () => {}
   let transmit: (message: ClientMessage) => void = () => {}
@@ -112,6 +115,7 @@ export function createNetClient(options: Partial<typeof DEFAULTS> = {}): NetClie
         clearTimeout(scoreTimer)
         scoreTimer = undefined
         waitingScore = null
+        room = null
         transmit = () => {}
         socket.close() // wartet nicht: Bei einer toten Leitung käme `close` erst viel später
         setStatus('disconnected', problem)
@@ -152,6 +156,7 @@ export function createNetClient(options: Partial<typeof DEFAULTS> = {}): NetClie
         if (message.type === 'error' && (message.code === 'VERSION_MISMATCH' || message.code === 'TOO_MANY_MESSAGES')) {
           closingProblem = message.code
         }
+        if (message.type === 'room') room = message
         if (message.type === 'welcome') {
           clearTimeout(connectTimer)
           playerId = message.playerId
@@ -166,10 +171,12 @@ export function createNetClient(options: Partial<typeof DEFAULTS> = {}): NetClie
   return {
     get status() { return status },
     get playerId() { return playerId },
+    get room() { return room },
     connect,
     send(message) {
       if (status !== 'connected') return
       if (message.type !== 'score') {
+        if (message.type === 'leaveRoom') room = null // darauf antwortet der Server nicht
         flushScore() // sonst käme der letzte Punktestand erst nach `finished` oder `leaveRoom` an
         return transmit(message)
       }
@@ -196,3 +203,6 @@ export function createNetClient(options: Partial<typeof DEFAULTS> = {}): NetClie
     close() { disconnect(null) },
   }
 }
+
+/** Die eine Verbindung des Spiels. Sie überlebt den Wechsel zwischen Lobby, Spiel und Ergebnis. */
+export const net = createNetClient()

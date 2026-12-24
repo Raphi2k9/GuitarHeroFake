@@ -26,6 +26,7 @@ function createWindow(): void {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      backgroundThrottling: false, // Online läuft das Lied auch im minimierten Fenster weiter
     },
   })
   window.once('ready-to-show', () => window.show())

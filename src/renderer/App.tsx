@@ -4,6 +4,8 @@ import type { Navigate, ScreenName, ScreenProps } from './navigation'
 import { Calibration } from './screens/Calibration'
 import { Game } from './screens/Game'
 import { Lobby } from './screens/Lobby'
+import { Match } from './screens/Match'
+import { MatchResults } from './screens/MatchResults'
 import { Online } from './screens/Online'
 import { Practice } from './screens/Practice'
 import { Results } from './screens/Results'
@@ -17,12 +19,13 @@ import { Toaster } from './ui/Toast'
 const SCREENS: { [K in ScreenName]: ComponentType<ScreenProps<K>> } = {
   title: Title, songs: Songs, game: Game, results: Results, settings: Settings,
   calibration: Calibration, practice: Practice, online: Online, lobby: Lobby,
+  match: Match, matchResults: MatchResults,
 }
 
-/** Wohin Escape führt. Im Spiel fehlt der Eintrag, dort gehört Escape der Pause. */
-const BACK: Partial<Record<ScreenName, 'title' | 'songs' | 'settings' | 'online'>> = {
+/** Wohin Escape führt. In den Spielen fehlt der Eintrag, dort gehört Escape der Pause. */
+const BACK: Partial<Record<ScreenName, 'title' | 'songs' | 'settings' | 'online' | 'lobby'>> = {
   songs: 'title', practice: 'title', online: 'title', settings: 'title',
-  results: 'songs', calibration: 'settings', lobby: 'online',
+  results: 'songs', calibration: 'settings', lobby: 'online', matchResults: 'lobby',
 }
 
 export function App() {

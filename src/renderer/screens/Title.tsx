@@ -88,10 +88,12 @@ export function Title({ navigate }: ScreenProps<'title'>) {
         <Notes />
       </nav>
       {/* Screens, die man sonst erst mit einem Lied oder Raum erreicht. Fehlt im fertigen Spiel. */}
-      {import.meta.env.DEV && (
+      {(import.meta.env.DEV || import.meta.env.RENDERER_VITE_BOT) && (
         <footer>
           Dev:
-          <button onClick={() => navigate('game', demo)}>{t('common.game')}</button>
+          <button onClick={() => void window.api.listSongs().then(([song]) => navigate('game', { ...demo, songId: song?.id ?? 'demo' }))}>
+            {t('common.game')}
+          </button>
           <button onClick={() => navigate('results', { ...demo, result })}>{t('common.results')}</button>
           <button onClick={() => navigate('lobby')}>{t('common.lobby')}</button>
           <button onClick={() => navigate('calibration')}>{t('common.calibration')}</button>

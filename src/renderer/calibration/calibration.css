@@ -1,0 +1,15 @@
+.screen.calibration {
+  > .steps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); width: 100%; }
+  .button-row { display: flex; gap: var(--space-3); }
+}
+.measuring {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  background: var(--bg);
+  text-align: center;
+}
+.flash { width: 16rem; height: 16rem; background: var(--surface); &.on { background: var(--text); } }

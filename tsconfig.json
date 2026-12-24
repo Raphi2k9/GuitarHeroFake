@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "scripts", "*.mts"]
+  "include": ["src", "scripts", "e2e", "*.ts", "*.mts"]
 }

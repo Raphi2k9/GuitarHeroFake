@@ -9,11 +9,12 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "predev": "install-electron",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/shared",
     "test": "vitest run",
-    "test:e2e": "node scripts/not-yet.mjs test:e2e 29",
+    "test:e2e": "playwright test",
     "server": "node src/server/index.ts",
     "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node22 --outfile=dist/server.cjs",
     "testsong": "node scripts/make-test-song.mjs",
